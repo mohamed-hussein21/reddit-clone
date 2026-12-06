@@ -1,0 +1,163 @@
+# Feed (home / popular / community) and AI summary endpoints — Fatma
+paths:
+  /posts/feed:
+    get:
+      tags:
+        - Feed
+      summary: Home feed — posts from the communities the user joined
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/FeedSort'
+        - $ref: '#/components/parameters/FeedPage'
+        - $ref: '#/components/parameters/FeedLimit'
+      responses:
+        '200':
+          description: One page of posts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedResponse'
+        '401':
+          description: Unauthorized (missing or invalid token)
+
+  /posts/popular:
+    get:
+      tags:
+        - Feed
+      summary: Popular feed — posts from all public communities
+      parameters:
+        - $ref: '#/components/parameters/FeedSort'
+        - $ref: '#/components/parameters/FeedPage'
+        - $ref: '#/components/parameters/FeedLimit'
+      responses:
+        '200':
+          description: One page of posts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedResponse'
+
+  /communities/{name}/posts:
+    get:
+      tags:
+        - Feed
+      summary: Posts of one community
+      description: Private communities are visible to their members only.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            type: string
+          example: seed_programming
+        - $ref: '#/components/parameters/FeedSort'
+        - $ref: '#/components/parameters/FeedPage'
+        - $ref: '#/components/parameters/FeedLimit'
+      responses:
+        '200':
+          description: One page of posts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedResponse'
+        '403':
+          description: This community is private
+        '404':
+          description: Community not found
+
+  /posts/{id}/summary:
+    post:
+      tags:
+        - AI
+      summary: Summarize a post with AI (Gemini)
+      description: >
+        The summary is saved on the post (cached), so the next request returns it
+        instantly with cached = true. Editing the post title or body clears it.
+        Limited to 10 requests per user per hour.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: Post id
+      responses:
+        '200':
+          description: The summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  summary:
+                    type: string
+                    example: A student asks whether to learn Node.js or Django to get a job quickly.
+                  cached:
+                    type: boolean
+                    example: false
+        '400':
+          description: Post is too short to summarize
+        '401':
+          description: Unauthorized
+        '404':
+          description: Post not found
+        '429':
+          description: Too many summary requests (more than 10 in one hour)
+        '502':
+          description: AI service is unavailable
+
+components:
+  parameters:
+    FeedSort:
+      in: query
+      name: sort
+      schema:
+        type: string
+        enum: [new, top]
+        default: new
+      description: new = newest first, top = highest score first
+    FeedPage:
+      in: query
+      name: page
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    FeedLimit:
+      in: query
+      name: limit
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 10
+  schemas:
+    FeedResponse:
+      type: object
+      properties:
+        posts:
+          type: array
+          items:
+            type: object
+            description: Post with author and community populated
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 10
+        total:
+          type: integer
+          example: 42
+        totalPages:
+          type: integer
+          example: 5
+        hasMore:
+          type: boolean
+          example: true

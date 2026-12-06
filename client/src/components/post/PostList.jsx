@@ -5,6 +5,8 @@ import { SORT_OPTIONS } from '../../utils/constants';
 import { formatTime } from '../../utils/formatTime';
 import SortBar from './SortBar';
 import InfiniteScroll from '../common/InfiniteScroll';
+import Spinner from '../common/Spinner';
+import EmptyState from '../common/EmptyState';
 import '../../styles/feed.css';
 
 // TEMPORARY card until Omar's <PostCard /> is ready.
@@ -59,13 +61,11 @@ export default function PostList({ type, communityName, emptyMessage = 'No posts
     <section className="post-list">
       <SortBar sort={sort} onChange={changeSort} />
 
-      {isLoading && <p className="feed-status">Loading posts...</p>}
+      {isLoading && <Spinner />}
 
       {isError && <p className="feed-status feed-error">{error.message}</p>}
 
-      {!isLoading && !isError && posts.length === 0 && (
-        <p className="feed-status">{emptyMessage}</p>
-      )}
+      {!isLoading && !isError && posts.length === 0 && <EmptyState message={emptyMessage} />}
 
       <InfiniteScroll
         onLoadMore={fetchNextPage}
@@ -77,10 +77,10 @@ export default function PostList({ type, communityName, emptyMessage = 'No posts
         ))}
       </InfiniteScroll>
 
-      {isFetchingNextPage && <p className="feed-status">Loading more...</p>}
+      {isFetchingNextPage && <Spinner />}
 
       {!hasNextPage && posts.length > 0 && (
-        <p className="feed-status">You have reached the end 🎉</p>
+        <p className="feed-status">You have reached the end </p>
       )}
     </section>
   );

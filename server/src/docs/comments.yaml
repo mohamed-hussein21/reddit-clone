@@ -1,1 +1,283 @@
-# OpenAPI paths for /comments  (picked up automatically by swagger-jsdoc)
+paths:
+  /comments/post/{postId}:
+    get:
+      tags:
+        - Comments
+      summary: All comments of a post as a nested tree
+      description: >
+        Oldest first. Each comment has a `replies` array with its direct replies.
+        Deleted comments show body "[deleted]" and removed ones "[removed]",
+        with author null, so their replies stay visible.
+      parameters:
+        - $ref: '#/components/parameters/PostIdPath'
+      responses:
+        '200':
+          description: The comment tree
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CommentNode'
+        '400':
+          description: Invalid id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Post not found (or deleted / removed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /comments:
+    post:
+      tags:
+        - Comments
+      summary: Create a comment, or a reply when parentId is sent
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [postId, body]
+              properties:
+                postId:
+                  type: string
+                  example: 6b09c39f32b1318ff7261623
+                parentId:
+                  type: string
+                  nullable: true
+                  description: Id of the comment you reply to (same post). Leave out for a top-level comment.
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 10000
+                  example: Great post!
+      responses:
+        '201':
+          description: The new comment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          description: Invalid data, or the thread is too deep (max depth 10)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Not logged in
+        '404':
+          description: Post or parent comment not found
+
+  /comments/{id}:
+    patch:
+      tags:
+        - Comments
+      summary: Edit your own comment
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CommentIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 10000
+                  example: Great post! (edited)
+      responses:
+        '200':
+          description: The updated comment (isEdited = true)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          description: Invalid data
+        '401':
+          description: Not logged in
+        '403':
+          description: You can only modify your own comments
+        '404':
+          description: Comment not found
+    delete:
+      tags:
+        - Comments
+      summary: Delete your own comment (soft delete, replies stay)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CommentIdPath'
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Comment deleted
+        '401':
+          description: Not logged in
+        '403':
+          description: You can only modify your own comments
+        '404':
+          description: Comment not found
+
+  /communities/{id}/moderators:
+    get:
+      tags:
+        - Moderation
+      summary: Public list of the moderators of a community
+      parameters:
+        - $ref: '#/components/parameters/CommunityIdPath'
+      responses:
+        '200':
+          description: Moderators (public profile fields only)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CommentAuthor'
+        '400':
+          description: Invalid id
+        '404':
+          description: Community not found
+
+  /communities/{id}/mod/posts/{postId}:
+    delete:
+      tags:
+        - Moderation
+      summary: Moderator removes a post from their community
+      description: Sets isRemoved = true. The post must belong to this community.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CommunityIdPath'
+        - $ref: '#/components/parameters/PostIdPath'
+      responses:
+        '200':
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Post removed by moderator
+        '401':
+          description: Not logged in
+        '403':
+          description: Only moderators can do this
+        '404':
+          description: Community not found, or post not found in this community
+
+  /communities/{id}/mod/comments/{commentId}:
+    delete:
+      tags:
+        - Moderation
+      summary: Moderator removes a comment from their community
+      description: Sets isRemoved = true; the comment shows as "[removed]" and its replies stay.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CommunityIdPath'
+        - in: path
+          name: commentId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Comment removed by moderator
+        '401':
+          description: Not logged in
+        '403':
+          description: Only moderators can do this
+        '404':
+          description: Community not found, or comment not found in this community
+
+components:
+  parameters:
+    PostIdPath:
+      in: path
+      name: postId
+      required: true
+      schema:
+        type: string
+      example: 6b09c39f32b1318ff7261623
+    CommentIdPath:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+    CommunityIdPath:
+      in: path
+      name: id
+      required: true
+      description: The community _id (not its name)
+      schema:
+        type: string
+
+  schemas:
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+    CommentAuthor:
+      type: object
+      properties:
+        _id: { type: string }
+        username: { type: string, example: mohamed_test }
+        displayName: { type: string }
+        avatar: { type: string }
+    Comment:
+      type: object
+      properties:
+        _id: { type: string }
+        body: { type: string }
+        author:
+          $ref: '#/components/schemas/CommentAuthor'
+        post: { type: string }
+        parent: { type: string, nullable: true }
+        depth: { type: integer, example: 0 }
+        score: { type: integer, example: 0 }
+        isEdited: { type: boolean }
+        isDeleted: { type: boolean }
+        isRemoved: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CommentNode:
+      allOf:
+        - $ref: '#/components/schemas/Comment'
+        - type: object
+          properties:
+            author:
+              nullable: true
+              description: null when the comment is deleted or removed
+            replies:
+              type: array
+              items:
+                $ref: '#/components/schemas/CommentNode'

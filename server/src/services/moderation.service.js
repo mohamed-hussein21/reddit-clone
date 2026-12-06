@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Post from '../models/Post.js';
 import Comment from '../models/Comment.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -51,4 +52,73 @@ export async function getModerators(communityId) {
     .lean();
 
   return memberships.map((membership) => membership.user).filter(Boolean);
+}
+
+// Finds the membership of a user in a community, or 404
+async function findMember(communityId, userId, session = null) {
+  const membership = await Membership.findOne({ community: communityId, user: userId }).session(
+    session
+  );
+
+  if (!membership) {
+    throw new ApiError(404, 'This user is not a member of the community');
+  }
+
+  return membership;
+}
+
+// A moderator promotes a member to moderator
+export async function addModerator(community, userId) {
+  const membership = await findMember(community._id, userId);
+
+  if (membership.role === 'moderator') {
+    throw new ApiError(409, 'This user is already a moderator');
+  }
+
+  membership.role = 'moderator';
+  await membership.save();
+
+  return membership.populate('user', 'username displayName avatar');
+}
+
+// The owner turns a moderator back into a normal member
+export async function removeModerator(community, userId) {
+  if (community.creator.equals(userId)) {
+    throw new ApiError(400, 'The owner is always a moderator');
+  }
+
+  const membership = await findMember(community._id, userId);
+
+  if (membership.role !== 'moderator') {
+    throw new ApiError(409, 'This user is not a moderator');
+  }
+
+  membership.role = 'member';
+  await membership.save();
+}
+
+// The owner gives the community to another member.
+// Both changes happen in one transaction: either both are saved or none.
+export async function transferOwnership(community, newOwnerId) {
+  if (community.creator.equals(newOwnerId)) {
+    throw new ApiError(400, 'This user is already the owner');
+  }
+
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      const membership = await findMember(community._id, newOwnerId, session);
+
+      // The new owner must be a moderator (the old owner stays a moderator)
+      membership.role = 'moderator';
+      await membership.save({ session });
+
+      await Community.updateOne({ _id: community._id }, { creator: newOwnerId }, { session });
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return Community.findById(community._id).populate('creator', 'username displayName avatar');
 }

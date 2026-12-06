@@ -159,6 +159,92 @@ paths:
         '404':
           description: Community not found
 
+    post:
+      tags:
+        - Moderation
+      summary: A moderator promotes a member to moderator
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CommunityIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TargetUser'
+      responses:
+        '201':
+          description: Moderator added
+        '400':
+          description: Invalid user id
+        '401':
+          description: Not logged in
+        '403':
+          description: Only moderators can do this
+        '404':
+          description: Community not found, or the user is not a member
+        '409':
+          description: This user is already a moderator
+
+  /communities/{id}/moderators/{userId}:
+    delete:
+      tags:
+        - Moderation
+      summary: The owner turns a moderator back into a member
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CommunityIdPath'
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Moderator removed
+        '400':
+          description: The owner is always a moderator
+        '401':
+          description: Not logged in
+        '403':
+          description: Only the community owner can do this
+        '404':
+          description: The user is not a member
+        '409':
+          description: This user is not a moderator
+
+  /communities/{id}/owner:
+    patch:
+      tags:
+        - Moderation
+      summary: The owner transfers the community to another member
+      description: >
+        Runs in one transaction. The new owner becomes a moderator,
+        and the old owner stays a moderator (so they can leave afterwards).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CommunityIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TargetUser'
+      responses:
+        '200':
+          description: Ownership transferred
+        '400':
+          description: Invalid user id, or the user is already the owner
+        '401':
+          description: Not logged in
+        '403':
+          description: Only the community owner can do this
+        '404':
+          description: The user is not a member
+
   /communities/{id}/mod/posts/{postId}:
     delete:
       tags:
@@ -241,6 +327,13 @@ components:
         type: string
 
   schemas:
+    TargetUser:
+      type: object
+      required: [userId]
+      properties:
+        userId:
+          type: string
+          example: 6b0adc54739ba3db1ee7db0f
     Message:
       type: object
       properties:

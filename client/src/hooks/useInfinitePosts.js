@@ -15,7 +15,7 @@ export function useInfinitePosts({ type, communityName, sort }) {
   });
 
   // pages = [{ posts: [...] }, { posts: [...] }] -> one flat list
-  const posts = query.data?.pages.flatMap((page) => page.posts) ?? [];
+  const posts = query.data?.pages.flatMap((page) => page?.posts ?? []) ?? [];
 
   return { ...query, posts };
 }

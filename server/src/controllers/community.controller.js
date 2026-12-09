@@ -41,13 +41,20 @@ export const getCommunityByName = async (req, res, next) => {
         : null;
 
       if (!membership) {
-        return res.status(403).json({
-          message: 'This community is private',
+        return res.status(200).json({
+          _id: community._id,
+          name: community.name,
+          icon: community.icon,
+          type: community.type,
+          hasAccess: false,
         });
       }
     }
 
-    return res.status(200).json(community);
+    return res.status(200).json({
+      ...community.toObject(),
+      hasAccess: true,
+    });
   } catch (error) {
     next(error);
   }

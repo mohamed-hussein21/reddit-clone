@@ -7,7 +7,11 @@ paths:
       description: >
         Searches communities and users by keyword using
         case-insensitive partial matching.
-        Private communities are excluded.
+        Public and restricted communities are searchable
+        by name, title, and description.
+        Private communities are searchable by name only
+        and return limited information (_id, name, icon, type).
+        Users are searchable by username and display name.
         Returns up to 20 results per category.
       security: []
       parameters:
@@ -39,13 +43,15 @@ paths:
                           type: string
                         title:
                           type: string
+                          description: Not returned for private communities
                         icon:
                           type: string
                         membersCount:
                           type: integer
+                          description: Not returned for private communities
                         type:
                           type: string
-                          enum: [public, restricted]
+                          enum: [public, restricted, private]
                   users:
                     type: array
                     items:

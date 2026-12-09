@@ -11,11 +11,15 @@ export const search = async (keyword) => {
 
     const [communities, users] = await Promise.all([
         Community.find({
-            type: { $ne: 'private' },
             $or: [
                 { name: regex },
-                { title: regex },
-                { description: regex }
+                {
+                    type: { $ne: 'private' },
+                    $or: [
+                        { title: regex },
+                        { description: regex }
+                    ]
+                }
             ]
         })
             .select('name title icon membersCount type')
@@ -33,5 +37,19 @@ export const search = async (keyword) => {
             .lean()
     ]);
 
-    return { communities, users };
+    return {
+        communities: communities.map((community) => {
+            if (community.type === 'private') {
+                return {
+                    _id: community._id,
+                    name: community.name,
+                    icon: community.icon,
+                    type: community.type
+                };
+            }
+
+            return community;
+        }),
+        users
+    };
 };

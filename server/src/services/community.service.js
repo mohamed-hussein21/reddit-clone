@@ -315,3 +315,29 @@ export const reviewJoinRequest = async (
     await session.endSession();
   }
 };
+
+export const checkCommunityAccess = async (
+    userId,
+    communityId,
+    session = null
+) => {
+    const community = await Community.findById(communityId)
+        .session(session);
+
+    if (!community) {
+        throw new ApiError(404, 'Community not found');
+    }
+
+    if (community.type === 'private') {
+        const membership = await Membership.exists({
+            user: userId,
+            community: communityId
+        }).session(session);
+
+        if (!membership) {
+            throw new ApiError(403, 'Access denied to private community');
+        }
+    }
+
+    return community;
+};

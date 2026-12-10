@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { voteOnPost, getPostVote } from '../controllers/vote.controller.js';
 import {
     createPost,
     getPostById,
@@ -25,5 +26,6 @@ router.patch('/:id', protect, isOwner, upload.single('image'), updatePost);
 router.delete('/:id', protect, isOwner, deletePost);
 
 router.post('/:id/summary', protect, aiLimiter, summarizePost); // AI
-
+router.post('/:id/vote', protect, voteOnPost);
+router.get('/:id/vote', protect, getPostVote);
 export default router;

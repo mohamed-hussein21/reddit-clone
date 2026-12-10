@@ -1,5 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { BsArrowUp, BsChatLeft } from 'react-icons/bs';
+import { BsChatLeft } from 'react-icons/bs';
+import { useVote } from '../../hooks/useVote'; //  hook el mas2ol 3an el voting
+import VoteButtons from './VoteButtons'; // el component bta3 el voting buttons
 import { useInfinitePosts } from '../../hooks/useInfinitePosts';
 import { SORT_OPTIONS } from '../../utils/constants';
 import { formatTime } from '../../utils/formatTime';
@@ -13,11 +15,24 @@ import '../../styles/feed.css';
 // When it is ready: delete this function, import PostCard,
 // and replace <PostPreview post={post} /> with <PostCard post={post} />
 function PostPreview({ post }) {
+
+  // score wel vote wel function el bt3del el vote mn el hook
+  const { score, userVote, onVote, disabled, error } =
+    useVote(post._id, 'Post'); // bnpass el id bta3 el post w no3 el target
+
   return (
     <article className="post-preview">
       <div className="post-preview-score">
-        <BsArrowUp />
-        <span>{post.score}</span>
+
+       
+        <VoteButtons
+          score={score ?? post.score} 
+          userVote={userVote} 
+          onVote={onVote} 
+          disabled={disabled} 
+        />
+        {error && <small>{error.message}</small>}
+
       </div>
 
       <div className="post-preview-content">

@@ -1,0 +1,128 @@
+tags:
+  - name: Voting
+    description: Post and comment voting
+
+paths:
+  /posts/{id}/vote:
+    post:
+      tags: [Voting]
+      summary: Vote on a post
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/VoteTargetId'
+      requestBody:
+        $ref: '#/components/requestBodies/VoteBody'
+      responses:
+        '200':
+          $ref: '#/components/responses/VoteSuccess'
+        '400':
+          description: Invalid vote or target ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Access denied
+        '404':
+          description: Target not found
+
+    get:
+      tags: [Voting]
+      summary: Get the current user's vote on a post
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/VoteTargetId'
+      responses:
+        '200':
+          $ref: '#/components/responses/VoteSuccess'
+        '400':
+          description: Invalid target ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Access denied
+        '404':
+          description: Target not found
+
+  /comments/{id}/vote:
+    post:
+      tags: [Voting]
+      summary: Vote on a comment
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/VoteTargetId'
+      requestBody:
+        $ref: '#/components/requestBodies/VoteBody'
+      responses:
+        '200':
+          $ref: '#/components/responses/VoteSuccess'
+        '400':
+          description: Invalid vote or target ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Access denied
+        '404':
+          description: Target not found
+
+    get:
+      tags: [Voting]
+      summary: Get the current user's vote on a comment
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/VoteTargetId'
+      responses:
+        '200':
+          $ref: '#/components/responses/VoteSuccess'
+        '400':
+          description: Invalid target ID
+        '401':
+          description: Unauthorized
+        '403':
+          description: Access denied
+        '404':
+          description: Target not found
+
+components:
+  parameters:
+    VoteTargetId:
+      name: id
+      in: path
+      required: true
+      description: Post or Comment ObjectId
+      schema:
+        type: string
+        pattern: '^[a-fA-F0-9]{24}$'
+
+  requestBodies:
+    VoteBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [value]
+            properties:
+              value:
+                type: integer
+                enum: [1, -1, 0]
+                description: 1 upvote, -1 downvote, 0 remove vote
+                example: 1
+
+  responses:
+    VoteSuccess:
+      description: Current voting state
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              score:
+                type: integer
+                example: 15
+              userVote:
+                type: integer
+                enum: [1, -1, 0]
+                example: 1

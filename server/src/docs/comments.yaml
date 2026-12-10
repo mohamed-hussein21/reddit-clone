@@ -31,6 +31,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '403':
+          description: Private community and you are not a member (or not logged in)
 
   /comments:
     post:
@@ -76,6 +78,8 @@ paths:
           description: Not logged in
         '404':
           description: Post or parent comment not found
+        '403':
+          description: Private community and you are not a member
 
   /comments/{id}:
     patch:
@@ -111,7 +115,7 @@ paths:
         '401':
           description: Not logged in
         '403':
-          description: You can only modify your own comments
+          description: Not your comment, or you are no longer a member of the private community
         '404':
           description: Comment not found
     delete:

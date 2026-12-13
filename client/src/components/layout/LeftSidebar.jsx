@@ -64,7 +64,12 @@ export default function LeftSidebar() {
   const [communitiesState, setCommunitiesState] = useState({ userId: null, list: [] });
   const [recentNames, setRecentNames] = useState(() => loadInitialRecents(currentCommunityName));
   const [prevCommunityName, setPrevCommunityName] = useState(currentCommunityName);
-  const [recentOpen, setRecentOpen] = useState(true);
+  const [openSections, setOpenSections] = useState({
+    feeds: true,
+    actions: true,
+    recent: true,
+    communities: true,
+  });
 
   if (currentCommunityName !== prevCommunityName) {
     setPrevCommunityName(currentCommunityName);
@@ -104,36 +109,72 @@ export default function LeftSidebar() {
   const loadingCommunities = Boolean(userId && communitiesState.userId !== userId);
   const communities = userId && communitiesState.userId === userId ? communitiesState.list : [];
 
+  function toggleSection(key) {
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  }
+
   return (
     <aside className="left-sidebar" aria-label="Main navigation">
       <nav className="left-sidebar-nav">
         <div className="left-sidebar-section">
-          <p className="left-sidebar-heading">Feeds</p>
+          <button
+            type="button"
+            className="left-sidebar-heading-btn"
+            onClick={() => toggleSection('feeds')}
+            aria-expanded={openSections.feeds}
+          >
+            <span>Feeds</span>
+            {openSections.feeds ? (
+              <FiChevronUp aria-hidden="true" />
+            ) : (
+              <FiChevronDown aria-hidden="true" />
+            )}
+          </button>
 
-          <NavLink to="/" end className="left-sidebar-link">
-            <FiHome aria-hidden="true" />
-            <span>Home</span>
-          </NavLink>
+          {openSections.feeds && (
+            <>
+              <NavLink to="/" end className="left-sidebar-link">
+                <FiHome aria-hidden="true" />
+                <span>Home</span>
+              </NavLink>
 
-          <NavLink to="/popular" className="left-sidebar-link">
-            <FiTrendingUp aria-hidden="true" />
-            <span>Popular</span>
-          </NavLink>
+              <NavLink to="/popular" className="left-sidebar-link">
+                <FiTrendingUp aria-hidden="true" />
+                <span>Popular</span>
+              </NavLink>
+            </>
+          )}
         </div>
 
         {user && (
           <div className="left-sidebar-section">
-            <p className="left-sidebar-heading">Actions</p>
+            <button
+              type="button"
+              className="left-sidebar-heading-btn"
+              onClick={() => toggleSection('actions')}
+              aria-expanded={openSections.actions}
+            >
+              <span>Actions</span>
+              {openSections.actions ? (
+                <FiChevronUp aria-hidden="true" />
+              ) : (
+                <FiChevronDown aria-hidden="true" />
+              )}
+            </button>
 
-            <NavLink to="/submit" className="left-sidebar-link">
-              <FiPlusCircle aria-hidden="true" />
-              <span>Create Post</span>
-            </NavLink>
+            {openSections.actions && (
+              <>
+                <NavLink to="/submit" className="left-sidebar-link">
+                  <FiPlusCircle aria-hidden="true" />
+                  <span>Create Post</span>
+                </NavLink>
 
-            <NavLink to="/chat" className="left-sidebar-link">
-              <FiMessageSquare aria-hidden="true" />
-              <span>Chat</span>
-            </NavLink>
+                <NavLink to="/chat" className="left-sidebar-link">
+                  <FiMessageSquare aria-hidden="true" />
+                  <span>Chat</span>
+                </NavLink>
+              </>
+            )}
           </div>
         )}
 
@@ -142,14 +183,18 @@ export default function LeftSidebar() {
             <button
               type="button"
               className="left-sidebar-heading-btn"
-              onClick={() => setRecentOpen((open) => !open)}
-              aria-expanded={recentOpen}
+              onClick={() => toggleSection('recent')}
+              aria-expanded={openSections.recent}
             >
               <span>Recent</span>
-              {recentOpen ? <FiChevronUp aria-hidden="true" /> : <FiChevronDown aria-hidden="true" />}
+              {openSections.recent ? (
+                <FiChevronUp aria-hidden="true" />
+              ) : (
+                <FiChevronDown aria-hidden="true" />
+              )}
             </button>
 
-            {recentOpen &&
+            {openSections.recent &&
               recentNames.map((name) => {
                 const matched = communities.find(
                   (c) => c.name?.toLowerCase() === name.toLowerCase()
@@ -177,51 +222,64 @@ export default function LeftSidebar() {
         )}
 
         <div className="left-sidebar-section">
-          <p className="left-sidebar-heading">Communities</p>
+          <button
+            type="button"
+            className="left-sidebar-heading-btn"
+            onClick={() => toggleSection('communities')}
+            aria-expanded={openSections.communities}
+          >
+            <span>Communities</span>
+            {openSections.communities ? (
+              <FiChevronUp aria-hidden="true" />
+            ) : (
+              <FiChevronDown aria-hidden="true" />
+            )}
+          </button>
 
-          {user ? (
-            <>
-              <NavLink to="/communities/create" className="left-sidebar-link">
-                <FiPlus aria-hidden="true" />
-                <span>Create Community</span>
-              </NavLink>
-
-              {loadingCommunities && <p className="left-sidebar-note">Loading...</p>}
-
-              {!loadingCommunities && communities.length === 0 && (
-                <p className="left-sidebar-note">No joined communities yet</p>
-              )}
-
-              {communities.map((community) => (
-                <NavLink
-                  key={community._id}
-                  to={`/r/${community.name}`}
-                  className="left-sidebar-link"
-                >
-                  {community.icon ? (
-                    <img
-                      src={community.icon}
-                      alt=""
-                      className="left-sidebar-community-icon"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <span className="left-sidebar-community-badge" aria-hidden="true">
-                      r/
-                    </span>
-                  )}
-                  <span className="left-sidebar-community-name">r/{community.name}</span>
+          {openSections.communities &&
+            (user ? (
+              <>
+                <NavLink to="/communities/create" className="left-sidebar-link">
+                  <FiPlus aria-hidden="true" />
+                  <span>Create Community</span>
                 </NavLink>
-              ))}
-            </>
-          ) : (
-            <p className="left-sidebar-note">
-              <Link to="/login" className="left-sidebar-login-link">
-                Log in
-              </Link>{' '}
-              to see your communities.
-            </p>
-          )}
+
+                {loadingCommunities && <p className="left-sidebar-note">Loading...</p>}
+
+                {!loadingCommunities && communities.length === 0 && (
+                  <p className="left-sidebar-note">No joined communities yet</p>
+                )}
+
+                {communities.map((community) => (
+                  <NavLink
+                    key={community._id}
+                    to={`/r/${community.name}`}
+                    className="left-sidebar-link"
+                  >
+                    {community.icon ? (
+                      <img
+                        src={community.icon}
+                        alt=""
+                        className="left-sidebar-community-icon"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <span className="left-sidebar-community-badge" aria-hidden="true">
+                        r/
+                      </span>
+                    )}
+                    <span className="left-sidebar-community-name">r/{community.name}</span>
+                  </NavLink>
+                ))}
+              </>
+            ) : (
+              <p className="left-sidebar-note">
+                <Link to="/login" className="left-sidebar-login-link">
+                  Log in
+                </Link>{' '}
+                to see your communities.
+              </p>
+            ))}
         </div>
       </nav>
     </aside>

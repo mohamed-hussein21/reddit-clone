@@ -104,6 +104,27 @@
   color: var(--color-text-muted);
 }
 
+.left-sidebar-heading-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.left-sidebar-heading-btn:hover {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
 .left-sidebar-link {
   display: flex;
   align-items: center;

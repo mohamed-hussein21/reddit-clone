@@ -6,6 +6,7 @@ import CommunityHeader from '../components/community/CommunityHeader';
 import JoinButton from '../components/community/JoinButton';
 import CommunityAbout from '../components/community/CommunityAbout';
 import JoinRequestsPanel from '../components/community/JoinRequestsPanel';
+import ModeratorsPanel from '../components/moderation/ModeratorsPanel';
 import PostList from '../components/post/PostList';
 import Spinner from '../components/common/Spinner';
 import '../styles/feed.css';
@@ -21,11 +22,9 @@ export default function Community() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
 
-  const community =
-    result?.key === pageKey ? result.community : null;
+  const community = result?.key === pageKey ? result.community : null;
 
-  const currentError =
-    error?.key === pageKey ? error.message : '';
+  const currentError = error?.key === pageKey ? error.message : '';
 
   useEffect(() => {
     if (authLoading) return;
@@ -47,8 +46,7 @@ export default function Community() {
           setResult(null);
           setError({
             key: pageKey,
-            message:
-              err.message || 'Failed to load community.',
+            message: err.message || 'Failed to load community.',
           });
         }
       });
@@ -99,11 +97,7 @@ export default function Community() {
   return (
     <div className="community-page">
       <CommunityHeader community={community}>
-        <JoinButton
-          key={pageKey}
-          community={community}
-          onMembershipChange={refreshCommunity}
-        />
+        <JoinButton key={pageKey} community={community} onMembershipChange={refreshCommunity} />
       </CommunityHeader>
 
       {community.hasAccess === true ? (
@@ -120,8 +114,12 @@ export default function Community() {
                 />
               )}
 
-              {/* ModeratorsPanel will be added here
-                  after the moderation component is ready. */}
+              <ModeratorsPanel
+                key={pageKey}
+                communityId={community._id}
+                creatorId={community.creator}
+                onOwnershipChange={refreshCommunity}
+              />
             </section>
           )}
 
@@ -135,26 +133,17 @@ export default function Community() {
               />
             </div>
 
-            <CommunityAbout
-              key={pageKey}
-              community={community}
-            />
+            <CommunityAbout key={pageKey} community={community} />
           </div>
         </>
       ) : (
         <div className="community-private-message">
           <h2>This community is private</h2>
 
-          <p>
-            You must be an approved member to view
-            this community.
-          </p>
+          <p>You must be an approved member to view this community.</p>
 
           {community.hasPendingRequest && (
-            <p>
-              Your join request is waiting for
-              moderator approval.
-            </p>
+            <p>Your join request is waiting for moderator approval.</p>
           )}
         </div>
       )}

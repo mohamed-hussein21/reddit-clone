@@ -84,3 +84,24 @@ export async function transferOwnership(req, res, next) {
     next(error);
   }
 }
+
+// GET /api/communities/:id/members/search?q=
+export async function searchMembers(req, res, next) {
+  try {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+
+    if (!q) {
+      return res.json([]);
+    }
+
+    if (q.length > 30) {
+      return res.status(400).json({ message: 'Search keyword is too long' });
+    }
+
+    const members = await moderationService.searchMembers(req.community, q);
+
+    res.json(members);
+  } catch (error) {
+    next(error);
+  }
+}

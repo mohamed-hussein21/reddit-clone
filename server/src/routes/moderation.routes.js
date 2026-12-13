@@ -8,13 +8,15 @@ import {
   addModerator,
   removeModerator,
   transferOwnership,
+  searchMembers,
 } from '../controllers/moderation.controller.js';
 
 // Mounted on /api/communities (next to community.routes.js)
 const router = Router();
 
 router.get('/:id/moderators', getModerators);
-router.post('/:id/moderators', protect, isModerator, addModerator);
+router.get('/:id/members/search', protect, isCommunityOwner, searchMembers);
+router.post('/:id/moderators', protect, isCommunityOwner, addModerator);
 router.delete('/:id/moderators/:userId', protect, isCommunityOwner, removeModerator);
 router.patch('/:id/owner', protect, isCommunityOwner, transferOwnership);
 

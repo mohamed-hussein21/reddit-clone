@@ -4,6 +4,7 @@ import Comment from '../models/Comment.js';
 import { ApiError } from '../utils/ApiError.js';
 import Community from '../models/Community.js';
 import Membership from '../models/Membership.js';
+import User from '../models/User.js';
 
 // Moderator removes a post from their community
 export async function removePost(community, postId) {
@@ -121,4 +122,36 @@ export async function transferOwnership(community, newOwnerId) {
   }
 
   return Community.findById(community._id).populate('creator', 'username displayName avatar');
+}
+
+// Search the members (not moderators) of a community by username or display name.
+// Used for the suggestions under the "Add moderator" box.
+export async function searchMembers(community, query) {
+  // Escape regex characters so the keyword is matched as plain text
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(escaped, 'i');
+
+  return Membership.aggregate([
+    { $match: { community: community._id, role: 'member' } },
+    {
+      $lookup: {
+        from: User.collection.name,
+        localField: 'user',
+        foreignField: '_id',
+        as: 'user',
+      },
+    },
+    { $unwind: '$user' },
+    { $match: { $or: [{ 'user.username': regex }, { 'user.displayName': regex }] } },
+    { $sort: { 'user.username': 1 } },
+    { $limit: 8 },
+    {
+      $project: {
+        _id: '$user._id',
+        username: '$user.username',
+        displayName: '$user.displayName',
+        avatar: '$user.avatar',
+      },
+    },
+  ]);
 }

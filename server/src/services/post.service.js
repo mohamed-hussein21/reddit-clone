@@ -1,4 +1,3 @@
-
 import Post from '../models/Post.js';
 import Community from '../models/Community.js';
 import Membership from '../models/Membership.js';

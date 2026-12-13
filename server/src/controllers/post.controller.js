@@ -13,7 +13,7 @@ export const createPost = async (req, res, next) => {
         if (!result.success) {
             return res.status(400).json({
                 message: 'Invalid post data',
-                errors: result.error.errors
+                errors: result.error.issues
             });
         }
 
@@ -46,18 +46,20 @@ export const getPostById = async (req, res, next) => {
 // Update Post
 export const updatePost = async (req, res, next) => {
     try {
-        if (!Object.keys(req.body).length && !req.file) {
+        const hasBodyData = Object.keys(req.body || {}).length > 0;
+
+        if (!hasBodyData && !req.file) {
             return res.status(400).json({
                 message: 'No update data provided'
             });
         }
 
-        const result = updatePostSchema.safeParse(req.body);
+        const result = updatePostSchema.safeParse(req.body || {});
 
         if (!result.success) {
             return res.status(400).json({
                 message: 'Invalid post data',
-                errors: result.error.errors
+                errors: result.error.issues
             });
         }
 

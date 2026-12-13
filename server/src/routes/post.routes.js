@@ -1,4 +1,3 @@
-
 import { Router } from 'express';
 
 import { voteOnPost, getPostVote } from '../controllers/vote.controller.js';

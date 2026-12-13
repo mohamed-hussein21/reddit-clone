@@ -20,3 +20,27 @@ export async function removeComment(communityId, commentId) {
     .catch(handleApiError);
   return response.data;
 }
+
+// Add a member as moderator (any moderator can do this)
+export async function addModerator(communityId, userId) {
+  const response = await api
+    .post(`/communities/${communityId}/moderators`, { userId })
+    .catch(handleApiError);
+  return response.data;
+}
+
+// Remove a moderator (owner only)
+export async function removeModerator(communityId, userId) {
+  const response = await api
+    .delete(`/communities/${communityId}/moderators/${userId}`)
+    .catch(handleApiError);
+  return response.data;
+}
+
+// Transfer community ownership to another member (owner only)
+export async function transferOwnership(communityId, userId) {
+  const response = await api
+    .patch(`/communities/${communityId}/owner`, { userId })
+    .catch(handleApiError);
+  return response.data;
+}

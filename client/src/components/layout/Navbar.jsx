@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import SearchBar from '../search/SearchBar';
 
 export default function Navbar() {
   const { user } = useAuth();
@@ -9,7 +10,7 @@ export default function Navbar() {
       <Link className="navbar-logo" to="/">reddit</Link>
 
       <div className="navbar-search">
-        <input type="search" placeholder="Search Reddit" />
+        <SearchBar />
       </div>
 
       <div className="navbar-links">

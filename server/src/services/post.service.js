@@ -15,7 +15,7 @@ export const createPost = async (data, userId, imageFile) => {
         throw error;
     }
 
-    if (community.type === 'private') {
+    if (['private', 'restricted'].includes(community.type)) {
         const isMember = await Membership.exists({
             user: userId,
             community: community._id

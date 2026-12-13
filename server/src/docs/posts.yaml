@@ -1,1 +1,234 @@
-# OpenAPI paths for /posts  (picked up automatically by swagger-jsdoc)
+# OpenAPI paths for /posts — Omar Elhosiny
+paths:
+  /posts:
+    post:
+      tags:
+        - Posts
+      summary: Create a new post (text, image, or link)
+      description: >
+        Creates a post in a community. Accepts multipart/form-data so an optional
+        JPG/PNG image (up to 2 MB) can be uploaded to Cloudinary. Private and
+        restricted communities require community membership.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [title, community]
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+                  example: My first post
+                body:
+                  type: string
+                  example: Hello everyone!
+                type:
+                  type: string
+                  enum: [text, image, link]
+                  default: text
+                url:
+                  type: string
+                  format: uri
+                  example: https://react.dev
+                community:
+                  type: string
+                  description: Community ObjectId (24-char hex)
+                  example: 6b09c39f32b1318ff7261623
+                image:
+                  type: string
+                  format: binary
+                  description: Optional JPG or PNG image (max 2 MB)
+      responses:
+        '201':
+          description: Post created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  post:
+                    $ref: '#/components/schemas/Post'
+        '400':
+          description: Invalid post data or unsupported image file
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized (not logged in)
+        '403':
+          description: You must be a member of this community
+        '404':
+          description: Community not found
+
+  /posts/{id}:
+    get:
+      tags:
+        - Posts
+      summary: Get a single post by ID
+      description: >
+        Returns the post with populated author and community fields. Public and
+        restricted community posts are accessible to guests; private community
+        posts require membership.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SinglePostIdPath'
+      responses:
+        '200':
+          description: The post
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  post:
+                    $ref: '#/components/schemas/Post'
+        '403':
+          description: Private community and you are not a member
+        '404':
+          description: Post not found (or deleted / removed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    patch:
+      tags:
+        - Posts
+      summary: Edit your own post
+      description: >
+        Author only. Updates title, body, type, url, or replaces the uploaded
+        image on Cloudinary. Sets isEdited = true and clears cached aiSummary if
+        title or body changed.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SinglePostIdPath'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+                body:
+                  type: string
+                type:
+                  type: string
+                  enum: [text, image, link]
+                url:
+                  type: string
+                  format: uri
+                image:
+                  type: string
+                  format: binary
+                  description: Replacement JPG or PNG image (max 2 MB)
+      responses:
+        '200':
+          description: Post updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  post:
+                    $ref: '#/components/schemas/Post'
+        '400':
+          description: No update data provided or invalid post data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized (not logged in)
+        '403':
+          description: Only the post author can edit this post
+        '404':
+          description: Post not found
+
+    delete:
+      tags:
+        - Posts
+      summary: Delete your own post (soft delete)
+      description: Author only. Sets isDeleted = true.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SinglePostIdPath'
+      responses:
+        '200':
+          description: Post deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Post deleted successfully
+        '401':
+          description: Unauthorized (not logged in)
+        '403':
+          description: Only the post author can delete this post
+        '404':
+          description: Post not found
+
+components:
+  parameters:
+    SinglePostIdPath:
+      in: path
+      name: id
+      required: true
+      description: Post ObjectId
+      schema:
+        type: string
+      example: 6b09c39f32b1318ff7261623
+
+  schemas:
+    Post:
+      type: object
+      properties:
+        _id: { type: string }
+        title: { type: string, example: My first post }
+        body: { type: string, example: Hello everyone! }
+        type:
+          type: string
+          enum: [text, image, link]
+        url: { type: string }
+        image: { type: string, description: Cloudinary image URL }
+        imagePublicId: { type: string }
+        author:
+          type: object
+          properties:
+            _id: { type: string }
+            username: { type: string }
+            displayName: { type: string }
+            avatar: { type: string }
+        community:
+          type: object
+          properties:
+            _id: { type: string }
+            name: { type: string }
+            title: { type: string }
+            icon: { type: string }
+        score: { type: integer, example: 0 }
+        upvotes: { type: integer, example: 0 }
+        downvotes: { type: integer, example: 0 }
+        commentsCount: { type: integer, example: 0 }
+        isEdited: { type: boolean }
+        isDeleted: { type: boolean }
+        isRemoved: { type: boolean }
+        aiSummary: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }

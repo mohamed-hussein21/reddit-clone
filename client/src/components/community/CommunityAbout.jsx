@@ -1,4 +1,9 @@
-// Sidebar: description, members, created date, rules, moderators
-export default function CommunityAbout() {
-  return <div>CommunityAbout</div>;
+import RightSidebar from '../layout/RightSidebar.jsx';
+
+export default function CommunityAbout({ community }) {
+  if (!community || community.hasAccess !== true) {
+    return null;
+  }
+
+  return <RightSidebar community={community} />;
 }

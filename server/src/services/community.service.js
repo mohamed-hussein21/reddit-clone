@@ -355,3 +355,35 @@ export const checkCommunityAccess = async (
 
     return community;
 };
+
+export const getCommunityMembershipStatus = async (
+  userId,
+  communityId
+) => {
+  if (!userId) {
+    return {
+      isMember: false,
+      membershipRole: null,
+      hasPendingRequest: false,
+    };
+  }
+
+  const membership = await Membership.findOne({
+    user: userId,
+    community: communityId,
+  }).select('role').lean();
+
+  const pendingRequest = membership
+    ? null
+    : await JoinRequest.exists({
+        user: userId,
+        community: communityId,
+        status: 'pending',
+      });
+
+  return {
+    isMember: Boolean(membership),
+    membershipRole: membership?.role ?? null,
+    hasPendingRequest: Boolean(pendingRequest),
+  };
+};

@@ -1,9 +1,12 @@
+
 import Post from '../models/Post.js';
 import Community from '../models/Community.js';
 import Membership from '../models/Membership.js';
-import { uploadImage, deleteImage } from './image.service.js';
 
-// Create a new post
+import { uploadImage, deleteImage } from './image.service.js';
+import { checkCommunityAccess } from './community.service.js';
+
+// Create Post
 export const createPost = async (data, userId, imageFile) => {
     const community = await Community.findById(data.community);
 
@@ -20,7 +23,9 @@ export const createPost = async (data, userId, imageFile) => {
         });
 
         if (!isMember) {
-            const error = new Error('You must be a member of this community');
+            const error = new Error(
+                'You must be a member of this community'
+            );
             error.statusCode = 403;
             throw error;
         }
@@ -46,8 +51,8 @@ export const createPost = async (data, userId, imageFile) => {
     return post;
 };
 
-// Get a single post by ID
-export const getPostById = async (postId) => {
+// Get Post by ID
+export const getPostById = async (postId, userId) => {
     const post = await Post.findOne({
         _id: postId,
         isDeleted: false,
@@ -62,10 +67,13 @@ export const getPostById = async (postId) => {
         throw error;
     }
 
+    // Check whether the current user can access this post's community.
+    await checkCommunityAccess(userId, post.community._id);
+
     return post;
 };
 
-// Update a post (ownership checked by isOwner middleware)
+// Update Post
 export const updatePost = async (post, data, imageFile) => {
     const allowedFields = ['title', 'body', 'type', 'url'];
 
@@ -88,9 +96,9 @@ export const updatePost = async (post, data, imageFile) => {
         const uploadedImage = await uploadImage(imageFile.buffer);
 
         oldImagePublicId = post.imagePublicId;
-
         post.image = uploadedImage.url;
         post.imagePublicId = uploadedImage.publicId;
+
         hasChanges = true;
     }
 
@@ -108,18 +116,22 @@ export const updatePost = async (post, data, imageFile) => {
         try {
             await deleteImage(oldImagePublicId);
         } catch (error) {
-            console.error('Failed to delete old Cloudinary image:', error.message);
+            console.error(
+                'Failed to delete old Cloudinary image:',
+                error.message
+            );
         }
     }
 
     return post;
 };
 
-// Soft delete a post (ownership checked by isOwner middleware)
+// Delete Post
 export const deletePost = async (post) => {
     post.isDeleted = true;
-
     await post.save();
 
-    return { message: 'Post deleted successfully' };
+    return {
+        message: 'Post deleted successfully'
+    };
 };

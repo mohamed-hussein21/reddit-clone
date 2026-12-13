@@ -316,6 +316,7 @@ export const reviewJoinRequest = async (
   }
 };
 
+
 export const checkCommunityAccess = async (
     userId,
     communityId,
@@ -328,14 +329,27 @@ export const checkCommunityAccess = async (
         throw new ApiError(404, 'Community not found');
     }
 
+    // Public and restricted communities can be accessed by anyone.
+    // Only private communities require membership.
     if (community.type === 'private') {
+        // A guest has no userId, so deny access immediately.
+        if (!userId) {
+            throw new ApiError(
+                403,
+                'Access denied to private community'
+            );
+        }
+
         const membership = await Membership.exists({
             user: userId,
             community: communityId
         }).session(session);
 
         if (!membership) {
-            throw new ApiError(403, 'Access denied to private community');
+            throw new ApiError(
+                403,
+                'Access denied to private community'
+            );
         }
     }
 

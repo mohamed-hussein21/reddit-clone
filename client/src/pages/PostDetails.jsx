@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { FiArrowLeft, FiExternalLink, FiShield, FiTrash2 } from 'react-icons/fi';
+import { FiArrowLeft, FiEdit2, FiExternalLink, FiShield, FiTrash2 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { useAuth } from '../hooks/useAuth';
 import { useVote } from '../hooks/useVote';
-import { deletePost, getPostById } from '../api/posts.api';
+import { deletePost, getPostById, updatePost } from '../api/posts.api';
 import { getModerators, removePost } from '../api/moderation.api';
 import { formatTime } from '../utils/formatTime';
 import VoteButtons from '../components/post/VoteButtons';
 import PostActions from '../components/post/PostActions';
+import PostForm from '../components/post/PostForm';
 import AISummary from '../components/post/AISummary';
 import CommentSection from '../components/comment/CommentSection';
 import RightSidebar from '../components/layout/RightSidebar';
@@ -36,11 +37,13 @@ export default function PostDetails() {
 
   const [postState, setPostState] = useState({ id: null, post: null, error: '' });
   const [modsState, setModsState] = useState({ communityId: null, list: [] });
+  const [editingPostId, setEditingPostId] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null); // null | 'delete' | 'remove'
 
   const loading = postState.id !== postId;
   const post = loading ? null : postState.post;
   const error = loading ? '' : postState.error;
+  const isEditing = Boolean(post && editingPostId === post._id);
 
   const { score, userVote, onVote, disabled, error: voteError } = useVote(post?._id, 'Post');
 
@@ -117,6 +120,22 @@ export default function PostDetails() {
   const isOwner = Boolean(user && post.author?._id === user._id);
   const isModerator = Boolean(user && moderators.some((mod) => mod._id === user._id));
 
+  async function handleUpdate(formData) {
+    const updated = await updatePost(post._id, formData);
+    setPostState({
+      id: postId,
+      post: {
+        ...post,
+        ...updated,
+        author: post.author,
+        community: post.community,
+      },
+      error: '',
+    });
+    setEditingPostId(null);
+    toast.success('Post updated');
+  }
+
   async function handleConfirm() {
     const action = confirmAction;
     setConfirmAction(null);
@@ -189,63 +208,87 @@ export default function PostDetails() {
               {post.isEdited && <span> • edited</span>}
             </header>
 
-            <h1 className="post-details-title">{post.title}</h1>
-
-            {safeExternalUrl && (
-              <a
-                href={safeExternalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="post-card-link"
-              >
-                <span className="post-card-link-text">{safeExternalUrl}</span>
-                <FiExternalLink aria-hidden="true" />
-              </a>
-            )}
-
-            {post.image && (
-              <div className="post-details-media">
-                <img
-                  src={post.image}
-                  alt={post.title || 'Post image'}
-                  className="post-details-image"
+            {isEditing ? (
+              <div style={{ marginTop: '12px' }}>
+                <PostForm
+                  initialValues={post}
+                  onSubmit={handleUpdate}
+                  submitLabel="Save changes"
+                  onCancel={() => setEditingPostId(null)}
                 />
               </div>
-            )}
+            ) : (
+              <>
+                <h1 className="post-details-title">{post.title}</h1>
 
-            {post.body && <p className="post-details-body">{post.body}</p>}
+                {safeExternalUrl && (
+                  <a
+                    href={safeExternalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="post-card-link"
+                  >
+                    <span className="post-card-link-text">{safeExternalUrl}</span>
+                    <FiExternalLink aria-hidden="true" />
+                  </a>
+                )}
 
-            <AISummary postId={post._id} />
+                {post.image && (
+                  <div className="post-details-media">
+                    <img
+                      src={post.image}
+                      alt={post.title || 'Post image'}
+                      className="post-details-image"
+                    />
+                  </div>
+                )}
 
-            <div className="post-details-footer">
-              <PostActions post={post} postUrl={postUrl} />
+                {post.body && <p className="post-details-body">{post.body}</p>}
 
-              {(isOwner || isModerator) && (
-                <div className="post-details-manage">
-                  {isOwner && (
-                    <button
-                      type="button"
-                      className="post-action-btn post-action-danger"
-                      onClick={() => setConfirmAction('delete')}
-                    >
-                      <FiTrash2 aria-hidden="true" />
-                      <span>Delete</span>
-                    </button>
-                  )}
+                <AISummary postId={post._id} />
 
-                  {isModerator && (
-                    <button
-                      type="button"
-                      className="post-action-btn post-action-danger"
-                      onClick={() => setConfirmAction('remove')}
-                    >
-                      <FiShield aria-hidden="true" />
-                      <span>Remove</span>
-                    </button>
+                <div className="post-details-footer">
+                  <PostActions post={post} postUrl={postUrl} />
+
+                  {(isOwner || isModerator) && (
+                    <div className="post-details-manage">
+                      {isOwner && (
+                        <>
+                          <button
+                            type="button"
+                            className="post-action-btn"
+                            onClick={() => setEditingPostId(post._id)}
+                          >
+                            <FiEdit2 aria-hidden="true" />
+                            <span>Edit</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className="post-action-btn post-action-danger"
+                            onClick={() => setConfirmAction('delete')}
+                          >
+                            <FiTrash2 aria-hidden="true" />
+                            <span>Delete</span>
+                          </button>
+                        </>
+                      )}
+
+                      {isModerator && (
+                        <button
+                          type="button"
+                          className="post-action-btn post-action-danger"
+                          onClick={() => setConfirmAction('remove')}
+                        >
+                          <FiShield aria-hidden="true" />
+                          <span>Remove</span>
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
+              </>
+            )}
           </div>
         </article>
 

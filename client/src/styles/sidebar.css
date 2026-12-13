@@ -62,3 +62,121 @@
   margin-bottom: 4px;
   font-size: 16px;
 }
+
+/* ===== Left sidebar ===== */
+.left-sidebar {
+  position: sticky;
+  top: var(--navbar-height);
+  width: 240px;
+  flex-shrink: 0;
+  height: calc(100vh - var(--navbar-height));
+  overflow-y: auto;
+  padding: 12px 10px;
+  background: var(--color-card);
+  border-right: 1px solid var(--color-border);
+}
+
+.left-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.left-sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.left-sidebar-section:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.left-sidebar-heading {
+  padding: 4px 10px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.left-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text);
+  transition: background-color 0.15s ease;
+}
+
+.left-sidebar-link:hover {
+  background: var(--color-bg);
+}
+
+.left-sidebar-link.active {
+  background: var(--color-bg);
+  color: var(--color-blue);
+  font-weight: 700;
+}
+
+.left-sidebar-community-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.left-sidebar-community-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-blue);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.left-sidebar-community-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.left-sidebar-note {
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.left-sidebar-login-link {
+  color: var(--color-blue);
+  font-weight: 600;
+}
+
+.left-sidebar-login-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .left-sidebar {
+    width: 180px;
+  }
+}
+
+@media (max-width: 720px) {
+  .left-sidebar {
+    display: none;
+  }
+}

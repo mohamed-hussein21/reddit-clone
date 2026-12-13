@@ -65,7 +65,7 @@ export default function JoinButton({
       }
     } catch (err) {
       setError(
-        err.response?.data?.message ||
+        err.message ||
           'Something went wrong. Please try again.'
       );
       setLoading(false);

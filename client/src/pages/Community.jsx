@@ -5,6 +5,7 @@ import { getCommunityByName } from '../api/communities.api';
 import CommunityHeader from '../components/community/CommunityHeader';
 import JoinButton from '../components/community/JoinButton';
 import CommunityAbout from '../components/community/CommunityAbout';
+import JoinRequestsPanel from '../components/community/JoinRequestsPanel';
 import PostList from '../components/post/PostList';
 import Spinner from '../components/common/Spinner';
 import '../styles/feed.css';
@@ -47,8 +48,7 @@ export default function Community() {
           setError({
             key: pageKey,
             message:
-              err.response?.data?.message ||
-              'Failed to load community.',
+              err.message || 'Failed to load community.',
           });
         }
       });
@@ -59,8 +59,6 @@ export default function Community() {
   }, [name, userId, authLoading, pageKey]);
 
   const refreshCommunity = async () => {
-    setResult(null);
-
     try {
       const data = await getCommunityByName(name);
 
@@ -71,6 +69,8 @@ export default function Community() {
 
       setError(null);
     } catch (err) {
+      setResult(null);
+
       setError({
         key: pageKey,
         message: 'Failed to refresh community. Please reload the page.',
@@ -107,21 +107,40 @@ export default function Community() {
       </CommunityHeader>
 
       {community.hasAccess === true ? (
-        <div className="feed-page">
-          <div className="feed-main">
-            <PostList
+        <>
+          {community.membershipRole === 'moderator' && (
+            <section className="community-mod-tools">
+              <h2>Mod Tools</h2>
+
+              {community.type === 'private' && (
+                <JoinRequestsPanel
+                  key={pageKey}
+                  communityId={community._id}
+                  onMembershipChange={refreshCommunity}
+                />
+              )}
+
+              {/* ModeratorsPanel will be added here
+                  after the moderation component is ready. */}
+            </section>
+          )}
+
+          <div className="feed-page">
+            <div className="feed-main">
+              <PostList
+                key={pageKey}
+                type="community"
+                communityName={community.name}
+                emptyMessage="No posts in this community yet"
+              />
+            </div>
+
+            <CommunityAbout
               key={pageKey}
-              type="community"
-              communityName={community.name}
-              emptyMessage="No posts in this community yet"
+              community={community}
             />
           </div>
-
-          <CommunityAbout
-            key={pageKey}
-            community={community}
-          />
-        </div>
+        </>
       ) : (
         <div className="community-private-message">
           <h2>This community is private</h2>

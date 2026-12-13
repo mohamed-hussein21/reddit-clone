@@ -47,10 +47,9 @@ export default function CreateCommunity() {
 
       navigate(`/r/${community.name}`);
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        'Failed to create community. Please try again.'
-      );
+        setError(
+          err.message || 'Failed to create community.'
+        );
     } finally {
       setLoading(false);
     }

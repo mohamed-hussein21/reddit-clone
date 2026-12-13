@@ -1,42 +1,52 @@
-import api from './axios.js';
+import api from './axios';
+import { handleApiError } from './auth.api';
 
-// Create a new community
 export async function createCommunity(data) {
-  const response = await api.post('/communities', data);
+  const response = await api
+    .post('/communities', data)
+    .catch(handleApiError);
+
   return response.data;
 }
 
-// Get community by name
 export async function getCommunityByName(name) {
-  const response = await api.get(`/communities/${name}`);
+  const response = await api
+    .get(`/communities/${name}`)
+    .catch(handleApiError);
+
   return response.data;
 }
 
-// Join a community or request to join a private community
 export async function joinCommunity(name) {
-  const response = await api.post(`/communities/${name}/join`);
+  const response = await api
+    .post(`/communities/${name}/join`)
+    .catch(handleApiError);
+
   return response.data;
 }
 
-// Leave a community
 export async function leaveCommunity(name) {
-  const response = await api.post(`/communities/${name}/leave`);
+  const response = await api
+    .post(`/communities/${name}/leave`)
+    .catch(handleApiError);
+
   return response.data;
 }
 
-// Get pending join requests
 export async function getPendingJoinRequests(communityId) {
-  const response = await api.get(
-    `/communities/${communityId}/requests`
-  );
+  const response = await api
+    .get(`/communities/${communityId}/requests`)
+    .catch(handleApiError);
+
   return response.data;
 }
 
-// Approve or reject a join request
 export async function reviewJoinRequest(communityId, requestId, status) {
-  const response = await api.patch(
-    `/communities/${communityId}/requests/${requestId}`,
-    { status }
-  );
+  const response = await api
+    .patch(`/communities/${communityId}/requests/${requestId}`, {
+      status,
+    })
+    .catch(handleApiError);
+
   return response.data;
 }

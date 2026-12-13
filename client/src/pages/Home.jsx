@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import PostList from '../components/post/PostList';
+import RightSidebar from '../components/layout/RightSidebar';
 import '../styles/feed.css';
 
 // Home: posts from the communities the user joined.
@@ -28,6 +29,8 @@ export default function Home() {
           </>
         )}
       </div>
+
+      <RightSidebar />
     </div>
   );
 }

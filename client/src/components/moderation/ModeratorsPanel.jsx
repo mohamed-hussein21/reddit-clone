@@ -1,19 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../hooks/useAuth';
+import { useDebounce } from '../../hooks/useDebounce';
 import { getProfile } from '../../api/users.api';
 import {
   getModerators,
   addModerator,
   removeModerator,
   transferOwnership,
+  searchMembers,
 } from '../../api/moderation.api';
 import ConfirmDialog from '../common/ConfirmDialog';
 import '../../styles/moderation.css';
 
 // Moderators list for Mod Tools.
-// Any moderator can add a moderator; only the owner can remove one or transfer ownership.
+// Only the owner manages the moderator team (add, remove, transfer ownership).
 export default function ModeratorsPanel({ communityId, creatorId, onOwnershipChange }) {
   const { user } = useAuth();
 
@@ -24,6 +26,16 @@ export default function ModeratorsPanel({ communityId, creatorId, onOwnershipCha
 
   const [username, setUsername] = useState('');
   const [adding, setAdding] = useState(false);
+
+  // Member suggestions while typing (saved with the query they belong to)
+  const [suggestions, setSuggestions] = useState(null);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const addBoxRef = useRef(null);
+
+  const trimmedUsername = username.trim();
+  const debouncedUsername = useDebounce(trimmedUsername, 300);
+
+  const currentSuggestions = suggestions?.query === trimmedUsername ? suggestions.list : null;
 
   // { type: 'remove' | 'transfer', mod } or null
   const [pending, setPending] = useState(null);
@@ -52,6 +64,42 @@ export default function ModeratorsPanel({ communityId, creatorId, onOwnershipCha
     };
   }, [communityId, reloadKey]);
 
+  // Fetch matching members after the user stops typing
+  useEffect(() => {
+    if (!debouncedUsername) return;
+
+    let ignore = false;
+
+    searchMembers(communityId, debouncedUsername)
+      .then((list) => {
+        if (!ignore) setSuggestions({ query: debouncedUsername, list });
+      })
+      .catch(() => {
+        if (!ignore) setSuggestions({ query: debouncedUsername, list: [] });
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [communityId, debouncedUsername, reloadKey]);
+
+  // Close the suggestions when clicking outside the add box
+  useEffect(() => {
+    function handleOutsideClick(event) {
+      if (!addBoxRef.current?.contains(event.target)) {
+        setShowSuggestions(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  function handleSelect(member) {
+    setUsername(member.username);
+    setShowSuggestions(false);
+  }
+
   async function handleAdd(e) {
     e.preventDefault();
 
@@ -67,6 +115,7 @@ export default function ModeratorsPanel({ communityId, creatorId, onOwnershipCha
 
       toast.success(`u/${profile.username} is now a moderator`);
       setUsername('');
+      setShowSuggestions(false);
       setReloadKey((k) => k + 1);
     } catch (err) {
       toast.error(err.message || 'Failed to add moderator');
@@ -143,19 +192,56 @@ export default function ModeratorsPanel({ communityId, creatorId, onOwnershipCha
         </ul>
       )}
 
-      <form className="mod-add-form" onSubmit={handleAdd}>
-        <input
-          type="text"
-          placeholder="Username of a member"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          disabled={adding}
-          maxLength={30}
-        />
-        <button type="submit" className="mod-btn" disabled={adding || !username.trim()}>
-          {adding ? 'Adding...' : 'Add moderator'}
-        </button>
-      </form>
+      {isOwner && (
+        <div className="mod-add-box" ref={addBoxRef}>
+          <form className="mod-add-form" onSubmit={handleAdd}>
+            <input
+              type="text"
+              placeholder="Add moderator by username"
+              value={username}
+              onChange={(e) => {
+                setUsername(e.target.value);
+                setShowSuggestions(true);
+              }}
+              onFocus={() => setShowSuggestions(true)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setShowSuggestions(false);
+              }}
+              disabled={adding}
+              maxLength={30}
+              autoComplete="off"
+            />
+            <button type="submit" className="mod-btn" disabled={adding || !trimmedUsername}>
+              {adding ? 'Adding...' : 'Add moderator'}
+            </button>
+          </form>
+
+          {showSuggestions && trimmedUsername && (
+            <ul className="mod-suggestions">
+              {currentSuggestions === null && (
+                <li className="mod-suggestion-status">Searching...</li>
+              )}
+
+              {currentSuggestions?.length === 0 && (
+                <li className="mod-suggestion-status">No members found</li>
+              )}
+
+              {currentSuggestions?.map((member) => (
+                <li key={member._id}>
+                  <button
+                    type="button"
+                    className="mod-suggestion"
+                    onClick={() => handleSelect(member)}
+                  >
+                    <span>u/{member.username}</span>
+                    {member.displayName && <small>{member.displayName}</small>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <ConfirmDialog
         open={pending !== null}

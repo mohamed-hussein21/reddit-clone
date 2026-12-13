@@ -44,3 +44,11 @@ export async function transferOwnership(communityId, userId) {
     .catch(handleApiError);
   return response.data;
 }
+
+// Search community members (not moderators) by username, for the add-moderator suggestions
+export async function searchMembers(communityId, query) {
+  const response = await api
+    .get(`/communities/${communityId}/members/search`, { params: { q: query } })
+    .catch(handleApiError);
+  return response.data;
+}

@@ -109,3 +109,53 @@
   outline: none;
   border-color: #0079d3;
 }
+
+.mod-add-box {
+  position: relative;
+}
+
+.mod-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #edeff1;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.mod-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  background: none;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mod-suggestion:hover {
+  background: #f6f7f8;
+}
+
+.mod-suggestion span {
+  font-weight: 600;
+}
+
+.mod-suggestion small {
+  color: #7c7c7c;
+}
+
+.mod-suggestion-status {
+  padding: 8px 12px;
+  color: #7c7c7c;
+  font-size: 14px;
+}

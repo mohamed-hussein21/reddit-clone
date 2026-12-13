@@ -34,30 +34,27 @@ export default function PostDetails() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const [post, setPost] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [moderators, setModerators] = useState([]);
+  const [postState, setPostState] = useState({ id: null, post: null, error: '' });
+  const [modsState, setModsState] = useState({ communityId: null, list: [] });
   const [confirmAction, setConfirmAction] = useState(null); // null | 'delete' | 'remove'
+
+  const loading = postState.id !== postId;
+  const post = loading ? null : postState.post;
+  const error = loading ? '' : postState.error;
 
   const { score, userVote, onVote, disabled, error: voteError } = useVote(post?._id, 'Post');
 
   useEffect(() => {
     let ignore = false;
 
-    setLoading(true);
-    setError('');
-    setPost(null);
-
     getPostById(postId)
       .then((data) => {
-        if (!ignore) setPost(data);
+        if (!ignore) setPostState({ id: postId, post: data, error: '' });
       })
       .catch((err) => {
-        if (!ignore) setError(err.message || 'Failed to load post');
-      })
-      .finally(() => {
-        if (!ignore) setLoading(false);
+        if (!ignore) {
+          setPostState({ id: postId, post: null, error: err.message || 'Failed to load post' });
+        }
       });
 
     return () => {
@@ -65,27 +62,25 @@ export default function PostDetails() {
     };
   }, [postId]);
 
+  const communityId = post?.community?._id;
+
   useEffect(() => {
-    const communityId = post?.community?._id;
-    if (!communityId) {
-      setModerators([]);
-      return;
-    }
+    if (!communityId) return;
 
     let ignore = false;
 
     getModerators(communityId)
       .then((list) => {
-        if (!ignore) setModerators(Array.isArray(list) ? list : []);
+        if (!ignore) setModsState({ communityId, list: Array.isArray(list) ? list : [] });
       })
       .catch(() => {
-        if (!ignore) setModerators([]);
+        if (!ignore) setModsState({ communityId, list: [] });
       });
 
     return () => {
       ignore = true;
     };
-  }, [post?.community?._id]);
+  }, [communityId]);
 
   if (loading) {
     return (
@@ -118,6 +113,7 @@ export default function PostDetails() {
   const postUrl = communityName ? `/r/${communityName}/comments/${post._id}` : null;
   const safeExternalUrl = post.type === 'link' ? getSafeExternalUrl(post.url) : null;
 
+  const moderators = modsState.communityId === communityId ? modsState.list : [];
   const isOwner = Boolean(user && post.author?._id === user._id);
   const isModerator = Boolean(user && moderators.some((mod) => mod._id === user._id));
 

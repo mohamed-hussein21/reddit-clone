@@ -3,11 +3,54 @@ import Community from '../models/Community.js';
 import Membership from '../models/Membership.js';
 import JoinRequest from '../models/JoinRequest.js';
 import { ApiError } from '../utils/ApiError.js';
+import { uploadImage, deleteImage } from './image.service.js';
 
-export const createCommunity = async (data, userId) => {
-  const session = await mongoose.startSession();
+export const createCommunity = async (
+  data,
+  userId,
+  iconFile,
+  bannerFile
+) => {
+  const uploadedImages = [];
+  const imageData = {};
+
+  let session;
 
   try {
+    const existingCommunity = await Community.exists({
+      name: data.name.toLowerCase(),
+    });
+
+    if (existingCommunity) {
+      throw new ApiError(409, 'Community name already exists');
+    }
+
+    if (iconFile) {
+      const uploadedIcon = await uploadImage(
+        iconFile.buffer,
+        'communities/icons'
+      );
+
+      uploadedImages.push(uploadedIcon.publicId);
+
+      imageData.icon = uploadedIcon.url;
+      imageData.iconPublicId = uploadedIcon.publicId;
+    }
+
+    if (bannerFile) {
+      const uploadedBanner = await uploadImage(
+        bannerFile.buffer,
+        'communities/banners'
+      );
+
+      uploadedImages.push(uploadedBanner.publicId);
+
+      imageData.banner = uploadedBanner.url;
+      imageData.bannerPublicId = uploadedBanner.publicId;
+    }
+
+    session = await mongoose.startSession();
+
     let community;
 
     await session.withTransaction(async () => {
@@ -20,6 +63,7 @@ export const createCommunity = async (data, userId) => {
             type: data.type,
             creator: userId,
             membersCount: 1,
+            ...imageData,
           },
         ],
         { session }
@@ -40,8 +84,25 @@ export const createCommunity = async (data, userId) => {
     });
 
     return community;
+  } catch (error) {
+    if (!error.hasErrorLabel?.('UnknownTransactionCommitResult')) {
+      for (const publicId of uploadedImages) {
+        try {
+          await deleteImage(publicId);
+        } catch (cleanupError) {
+          console.error(
+            'Failed to delete community image:',
+            cleanupError.message
+          );
+        }
+      }
+    }
+
+    throw error;
   } finally {
-    await session.endSession();
+    if (session) {
+      await session.endSession();
+    }
   }
 };
 

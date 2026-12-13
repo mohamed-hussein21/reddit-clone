@@ -15,12 +15,22 @@ export const createCommunity = async (req, res, next) => {
       });
     }
 
+    const iconFile = req.files?.icon?.[0];
+    const bannerFile = req.files?.banner?.[0];
+
     const community = await communityService.createCommunity(
       result.data,
-      req.user._id
+      req.user._id,
+      iconFile,
+      bannerFile
     );
 
-    return res.status(201).json(community);
+    const communityData = community.toObject();
+
+    delete communityData.iconPublicId;
+    delete communityData.bannerPublicId;
+
+    return res.status(201).json(communityData);
   } catch (error) {
     next(error);
   }

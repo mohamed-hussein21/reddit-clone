@@ -15,10 +15,19 @@ import {
 } from '../middlewares/auth.js';
 
 import { isModerator } from '../middlewares/isModerator.js';
+import { upload } from '../middlewares/upload.js';
 
 const router = Router();
 
-router.post('/', protect, createCommunity);
+router.post(
+  '/',
+  protect,
+  upload.fields([
+    { name: 'icon', maxCount: 1 },
+    { name: 'banner', maxCount: 1 },
+  ]),
+  createCommunity
+);
 
 router.get('/:name', optionalAuth, getCommunityByName);
 router.get('/:name/posts', optionalAuth, getCommunityFeed); // Feed

@@ -105,6 +105,8 @@ paths:
           description: Post is too short to summarize
         '401':
           description: Unauthorized
+        '403':
+          description: Access denied to private community (not a member)
         '404':
           description: Post not found
         '429':

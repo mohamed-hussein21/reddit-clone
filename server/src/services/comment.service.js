@@ -2,17 +2,22 @@ import Comment from '../models/Comment.js';
 import Post from '../models/Post.js';
 import { ApiError } from '../utils/ApiError.js';
 import { buildCommentTree } from '../utils/buildCommentTree.js';
+import { checkCommunityAccess } from './community.service.js';
 
 const MAX_DEPTH = 10; // replies deeper than this are not allowed
 const AUTHOR_FIELDS = 'username displayName avatar';
 
-// Finds a post that can still receive comments
-async function findActivePost(postId) {
+// Finds a post that can still receive comments, and checks that the user
+// can see its community (private communities are for members only).
+// userId is null for guests, so they are refused in private communities.
+async function findActivePost(postId, userId) {
   const post = await Post.findOne({ _id: postId, isDeleted: false, isRemoved: false });
 
   if (!post) {
     throw new ApiError(404, 'Post not found');
   }
+
+  await checkCommunityAccess(userId ?? null, post.community);
 
   return post;
 }
@@ -48,7 +53,7 @@ function hideIfGone(comment) {
 
 // Create a top-level comment or a reply
 export async function createComment({ postId, parentId, body }, userId) {
-  await findActivePost(postId);
+  await findActivePost(postId, userId);
 
   let depth = 0;
 
@@ -81,8 +86,8 @@ export async function createComment({ postId, parentId, body }, userId) {
 }
 
 // All comments of a post, as a nested tree (oldest first)
-export async function getPostComments(postId) {
-  await findActivePost(postId);
+export async function getPostComments(postId, userId) {
+  await findActivePost(postId, userId);
 
   const comments = await Comment.find({ post: postId })
     .sort({ createdAt: 1 })
@@ -96,6 +101,9 @@ export async function getPostComments(postId) {
 export async function updateComment(commentId, userId, body) {
   const comment = await findOwnComment(commentId, userId);
 
+  // If the user left a private community, they can no longer edit there
+  await findActivePost(comment.post, userId);
+
   comment.body = body;
   comment.isEdited = true;
   await comment.save();
@@ -103,7 +111,9 @@ export async function updateComment(commentId, userId, body) {
   return comment.populate('author', AUTHOR_FIELDS);
 }
 
-// Delete own comment (soft delete, replies stay)
+// Delete own comment (soft delete, replies stay).
+// No membership check: users can always delete what they wrote,
+// even after leaving the community.
 export async function deleteComment(commentId, userId) {
   const comment = await findOwnComment(commentId, userId);
 

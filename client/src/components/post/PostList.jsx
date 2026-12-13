@@ -1,47 +1,12 @@
-import { Link, useSearchParams } from 'react-router-dom';
-import { BsArrowUp, BsChatLeft } from 'react-icons/bs';
+import { useSearchParams } from 'react-router-dom';
 import { useInfinitePosts } from '../../hooks/useInfinitePosts';
 import { SORT_OPTIONS } from '../../utils/constants';
-import { formatTime } from '../../utils/formatTime';
 import SortBar from './SortBar';
+import PostCard from './PostCard';
 import InfiniteScroll from '../common/InfiniteScroll';
 import Spinner from '../common/Spinner';
 import EmptyState from '../common/EmptyState';
 import '../../styles/feed.css';
-
-// TEMPORARY card until Omar's <PostCard /> is ready.
-// When it is ready: delete this function, import PostCard,
-// and replace <PostPreview post={post} /> with <PostCard post={post} />
-function PostPreview({ post }) {
-  return (
-    <article className="post-preview">
-      <div className="post-preview-score">
-        <BsArrowUp />
-        <span>{post.score}</span>
-      </div>
-
-      <div className="post-preview-content">
-        <p className="post-preview-meta">
-          <Link to={`/r/${post.community?.name}`} className="post-preview-community">
-            r/{post.community?.name}
-          </Link>
-          {' • Posted by '}
-          <Link to={`/user/${post.author?.username}`}>u/{post.author?.username}</Link>
-          {' • '}
-          {formatTime(post.createdAt)}
-        </p>
-
-        <Link to={`/r/${post.community?.name}/comments/${post._id}`}>
-          <h3 className="post-preview-title">{post.title}</h3>
-        </Link>
-
-        <p className="post-preview-comments">
-          <BsChatLeft /> {post.commentsCount} comments
-        </p>
-      </div>
-    </article>
-  );
-}
 
 // The feed: sort buttons + posts + infinite scroll.
 // type: 'home' | 'popular' | 'community'  (communityName is needed for 'community')
@@ -73,7 +38,7 @@ export default function PostList({ type, communityName, emptyMessage = 'No posts
         loading={isFetchingNextPage}
       >
         {posts.map((post) => (
-          <PostPreview key={post._id} post={post} />
+          <PostCard key={post._id} post={post} />
         ))}
       </InfiniteScroll>
 

@@ -23,10 +23,7 @@ export const createPost = async (req, res, next) => {
             req.file
         );
 
-        return res.status(201).json({
-            message: 'Post created successfully',
-            post
-        });
+        return res.status(201).json({ post });
     } catch (error) {
         next(error);
     }
@@ -35,7 +32,10 @@ export const createPost = async (req, res, next) => {
 // Get Post by ID
 export const getPostById = async (req, res, next) => {
     try {
-        const post = await postService.getPostById(req.params.id);
+        const post = await postService.getPostById(
+            req.params.id,
+            req.user?._id
+        );
 
         return res.status(200).json({ post });
     } catch (error) {
@@ -50,7 +50,7 @@ export const updatePost = async (req, res, next) => {
 
         if (!hasBodyData && !req.file) {
             return res.status(400).json({
-                message: 'Provide post data or a new image'
+                message: 'No update data provided'
             });
         }
 
@@ -69,10 +69,7 @@ export const updatePost = async (req, res, next) => {
             req.file
         );
 
-        return res.status(200).json({
-            message: 'Post updated successfully',
-            post
-        });
+        return res.status(200).json({ post });
     } catch (error) {
         next(error);
     }

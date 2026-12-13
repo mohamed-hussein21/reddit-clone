@@ -30,7 +30,7 @@ export async function createComment(req, res, next) {
 // GET /api/comments/post/:postId
 export async function getPostComments(req, res, next) {
   try {
-    const comments = await commentService.getPostComments(req.params.postId);
+    const comments = await commentService.getPostComments(req.params.postId, req.user?._id);
 
     res.json(comments);
   } catch (error) {

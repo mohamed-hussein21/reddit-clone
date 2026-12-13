@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import CommentForm from './CommentForm';
 import CommentTree from './CommentTree';
 import { formatTime } from '../../utils/formatTime';
+import { useVote } from '../../hooks/useVote'; //  hook bta3 el voting
+import VoteButtons from '../post/VoteButtons'; // buttons bta3et el posts
 
 // One comment with its actions, and its replies under it
 export default function CommentItem({ comment, actions }) {
@@ -14,6 +16,10 @@ export default function CommentItem({ comment, actions }) {
   const isGone = comment.isDeleted || comment.isRemoved;
   const isMine = !isGone && user && comment.author?._id === user._id;
   const replyCount = comment.replies?.length || 0;
+
+  
+  const { score, userVote, onVote, disabled, error } =
+    useVote(isGone ? null : comment._id, 'Comment'); // lw el comment deleted msh bnb3at GET request
 
   async function handleReply(body) {
     await onReply(comment, body);
@@ -70,6 +76,14 @@ export default function CommentItem({ comment, actions }) {
 
           {!isGone && mode === null && (
             <div className="comment-actions">
+              <VoteButtons
+                score={score ?? comment.score}
+                userVote={userVote}
+                onVote={onVote}
+                disabled={disabled}
+              />
+              {error && <small>{error.message}</small>}
+
               {user && (
                 <button type="button" onClick={() => setMode('reply')}>
                   Reply

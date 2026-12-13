@@ -1,10 +1,53 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
-import { FiHome, FiMessageSquare, FiPlus, FiPlusCircle, FiTrendingUp } from 'react-icons/fi';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import {
+  FiChevronDown,
+  FiChevronUp,
+  FiHome,
+  FiMessageSquare,
+  FiPlus,
+  FiPlusCircle,
+  FiTrendingUp,
+} from 'react-icons/fi';
 import api from '../../api/axios';
 import { handleApiError } from '../../api/auth.api';
 import { useAuth } from '../../hooks/useAuth';
 import '../../styles/sidebar.css';
+
+const RECENT_STORAGE_KEY = 'reddit_recent_communities';
+const MAX_RECENT = 5;
+
+function extractCommunityName(pathname) {
+  const match = pathname.match(/^\/r\/([^/]+)/i);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+}
+
+function addRecent(list, name) {
+  if (!name) return list;
+  return [name, ...list.filter((item) => item.toLowerCase() !== name.toLowerCase())].slice(
+    0,
+    MAX_RECENT
+  );
+}
+
+function loadInitialRecents(currentName) {
+  let saved = [];
+  try {
+    const raw = localStorage.getItem(RECENT_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(parsed)) {
+      saved = parsed.filter((item) => typeof item === 'string' && item.trim());
+    }
+  } catch {
+    saved = [];
+  }
+  return addRecent(saved, currentName);
+}
 
 async function fetchJoinedCommunities() {
   const response = await api.get('/users/me/communities').catch(handleApiError);
@@ -12,10 +55,31 @@ async function fetchJoinedCommunities() {
   return memberships.map((item) => item?.community).filter(Boolean);
 }
 
-// Home / Popular links + joined communities list
+// Home / Popular links + Recent communities + joined communities list
 export default function LeftSidebar() {
   const { user } = useAuth();
+  const location = useLocation();
+  const currentCommunityName = extractCommunityName(location.pathname);
+
   const [communitiesState, setCommunitiesState] = useState({ userId: null, list: [] });
+  const [recentNames, setRecentNames] = useState(() => loadInitialRecents(currentCommunityName));
+  const [prevCommunityName, setPrevCommunityName] = useState(currentCommunityName);
+  const [recentOpen, setRecentOpen] = useState(true);
+
+  if (currentCommunityName !== prevCommunityName) {
+    setPrevCommunityName(currentCommunityName);
+    if (currentCommunityName) {
+      setRecentNames((prev) => addRecent(prev, currentCommunityName));
+    }
+  }
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(recentNames));
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }, [recentNames]);
 
   const userId = user?._id || null;
 
@@ -70,6 +134,45 @@ export default function LeftSidebar() {
               <FiMessageSquare aria-hidden="true" />
               <span>Chat</span>
             </NavLink>
+          </div>
+        )}
+
+        {recentNames.length > 0 && (
+          <div className="left-sidebar-section">
+            <button
+              type="button"
+              className="left-sidebar-heading-btn"
+              onClick={() => setRecentOpen((open) => !open)}
+              aria-expanded={recentOpen}
+            >
+              <span>Recent</span>
+              {recentOpen ? <FiChevronUp aria-hidden="true" /> : <FiChevronDown aria-hidden="true" />}
+            </button>
+
+            {recentOpen &&
+              recentNames.map((name) => {
+                const matched = communities.find(
+                  (c) => c.name?.toLowerCase() === name.toLowerCase()
+                );
+
+                return (
+                  <NavLink key={name} to={`/r/${name}`} className="left-sidebar-link">
+                    {matched?.icon ? (
+                      <img
+                        src={matched.icon}
+                        alt=""
+                        className="left-sidebar-community-icon"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <span className="left-sidebar-community-badge" aria-hidden="true">
+                        r/
+                      </span>
+                    )}
+                    <span className="left-sidebar-community-name">r/{name}</span>
+                  </NavLink>
+                );
+              })}
           </div>
         )}
 

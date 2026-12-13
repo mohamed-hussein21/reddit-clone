@@ -50,6 +50,14 @@ paths:
       tags:
         - Communities
       summary: Get community by name
+      description: >
+        Returns full community information with hasAccess set to true
+        for public and restricted communities and members of private
+        communities.
+        Non-members and guests accessing private communities receive
+        limited information with hasAccess set to false.
+        Also returns the current user's membership status, membership
+        role, and whether they have a pending join request.
       security:
         - {}
         - bearerAuth: []
@@ -63,8 +71,98 @@ paths:
       responses:
         '200':
           description: Community retrieved successfully
-        '403':
-          description: This community is private
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  _id:
+                    type: string
+                  name:
+                    type: string
+                  title:
+                    type: string
+                  description:
+                    type: string
+                  icon:
+                    type: string
+                  banner:
+                    type: string
+                  type:
+                    type: string
+                    enum: [public, restricted, private]
+                  creator:
+                    type: string
+                  membersCount:
+                    type: integer
+                  rules:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        title:
+                          type: string
+                        description:
+                          type: string
+                  hasAccess:
+                    type: boolean
+                    description: Whether the user can access community content
+                  isMember:
+                    type: boolean
+                    description: Whether the current user is a community member
+                  membershipRole:
+                    type: string
+                    nullable: true
+                    enum: [member, moderator, null]
+                    description: Current user's membership role, or null for non-members
+                  hasPendingRequest:
+                    type: boolean
+                    description: Whether the current user has a pending join request
+              examples:
+                fullAccess:
+                  summary: Community with full access and membership
+                  value:
+                    name: programming
+                    title: Programming Community
+                    description: A community for programmers
+                    type: public
+                    membersCount: 10
+                    hasAccess: true
+                    isMember: true
+                    membershipRole: member
+                    hasPendingRequest: false
+                limitedAccess:
+                  summary: Private community without membership
+                  value:
+                    _id: "6b0a19b594650c20626a8763"
+                    name: reemprivatetest
+                    icon: ""
+                    type: private
+                    hasAccess: false
+                    isMember: false
+                    membershipRole: null
+                    hasPendingRequest: false
+                pendingRequest:
+                  summary: Private community with a pending join request
+                  value:
+                    name: reemprivatetest
+                    icon: ""
+                    type: private
+                    hasAccess: false
+                    isMember: false
+                    membershipRole: null
+                    hasPendingRequest: true
+                guestAccess:
+                  summary: Public community accessed by a guest
+                  value:
+                    name: programming
+                    title: Programming Community
+                    type: public
+                    membersCount: 10
+                    hasAccess: true
+                    isMember: false
+                    membershipRole: null
+                    hasPendingRequest: false
         '404':
           description: Community not found
 

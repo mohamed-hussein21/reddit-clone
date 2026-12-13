@@ -2,6 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import Post from '../models/Post.js';
 import { env } from '../config/env.js';
 import { ApiError } from '../utils/ApiError.js';
+import { checkCommunityAccess } from './community.service.js';
 
 // Gemini client (the API key stays on the server, never sent to the browser)
 const ai = new GoogleGenAI({ apiKey: env.geminiKey });
@@ -26,7 +27,7 @@ const generateSummary = async (prompt) => {
   throw new ApiError(502, 'AI service is unavailable, try again later');
 };
 
-export const summarizePost = async (postId) => {
+export const summarizePost = async (postId, userId) => {
   // 1) Find the post (ignore deleted / removed posts)
   const post = await Post.findOne({
     _id: postId,
@@ -38,17 +39,21 @@ export const summarizePost = async (postId) => {
     throw new ApiError(404, 'Post not found');
   }
 
-  // 2) Cache: if we already summarized this post, return the saved summary
+  // 2) Private communities: only members can read (or summarize) their posts.
+  //    This runs BEFORE the cache, so a saved summary can't leak either.
+  await checkCommunityAccess(userId, post.community);
+
+  // 3) Cache: if we already summarized this post, return the saved summary
   if (post.aiSummary) {
     return { summary: post.aiSummary, cached: true };
   }
 
-  // 3) Short posts don't need a summary
+  // 4) Short posts don't need a summary
   if (!post.body || post.body.trim().length < 50) {
     throw new ApiError(400, 'Post is too short to summarize');
   }
 
-  // 4) Ask Gemini
+  // 5) Ask Gemini
   const prompt =
     'Summarize the following Reddit post in 2-3 short sentences. ' +
     'Write the summary in the SAME language the post is written in ' +
@@ -62,7 +67,7 @@ export const summarizePost = async (postId) => {
     throw new ApiError(502, 'AI returned an empty summary');
   }
 
-  // 5) Save it so the next request is instant and free
+  // 6) Save it so the next request is instant and free
   post.aiSummary = summary;
   await post.save({ timestamps: false });
 

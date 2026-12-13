@@ -32,22 +32,28 @@ export const getCommunityByName = async (req, res, next) => {
       req.params.name
     );
 
-    if (community.type === 'private') {
-      const membership = req.user
-        ? await communityService.isCommunityMember(
-            req.user._id,
-            community._id
-          )
-        : null;
+    const membershipStatus =
+      await communityService.getCommunityMembershipStatus(
+        req.user?._id,
+        community._id
+      );
 
-      if (!membership) {
-        return res.status(403).json({
-          message: 'This community is private',
-        });
-      }
+    if (community.type === 'private' && !membershipStatus.isMember) {
+      return res.status(200).json({
+        _id: community._id,
+        name: community.name,
+        icon: community.icon,
+        type: community.type,
+        hasAccess: false,
+        ...membershipStatus,
+      });
     }
 
-    return res.status(200).json(community);
+    return res.status(200).json({
+      ...community.toObject(),
+      hasAccess: true,
+      ...membershipStatus,
+    });
   } catch (error) {
     next(error);
   }

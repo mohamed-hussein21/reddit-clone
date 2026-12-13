@@ -29,7 +29,9 @@ export async function getUserPosts(userId) {
         author: userId,
         isDeleted: false,
         isRemoved: false
-    }).sort({ createdAt: -1 });
+    })
+        .populate('community', 'name')
+        .sort({ createdAt: -1 });
 }
 
 export async function getUserComments(userId) {
@@ -37,7 +39,20 @@ export async function getUserComments(userId) {
         author: userId,
         isDeleted: false,
         isRemoved: false
-    }).sort({ createdAt: -1 });
+    })
+        .populate({
+            path: 'post',
+            select: 'title community',
+            match: {
+                isDeleted: false,
+                isRemoved: false
+            },
+            populate: {
+                path: 'community',
+                select: 'name'
+            }
+        })
+        .sort({ createdAt: -1 });
 }
 
 export async function getUserCommunities(userId) {

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import {
     getProfile,
@@ -8,7 +8,6 @@ import {
 } from '../api/users.api';
 
 import ProfileHeader from '../components/user/ProfileHeader';
-
 
 export default function Profile() {
     const { username } = useParams();
@@ -113,13 +112,40 @@ export default function Profile() {
                         <p>No posts yet</p>
                     )}
 
-                    {posts.map(post => (
-                        <div className="profile-post" key={post._id}>
-                            <h3>{post.title}</h3>
-                            <p>{post.body}</p>
-                            <span>{post.score} points</span>
-                        </div>
-                    ))}
+                    {posts.map(post => {
+                        const communityName = post.community?.name;
+
+                        const content = (
+                            <>
+                                {communityName && (
+                                    <span className="profile-community-name">
+                                        r/{communityName}
+                                    </span>
+                                )}
+
+                                <h3>{post.title}</h3>
+                                <p>{post.body}</p>
+                                <span>{post.score ?? 0} points</span>
+                            </>
+                        );
+
+                        return communityName ? (
+                            <Link
+                                className="profile-post profile-post-link"
+                                key={post._id}
+                                to={`/r/${communityName}/comments/${post._id}`}
+                            >
+                                {content}
+                            </Link>
+                        ) : (
+                            <div
+                                className="profile-post"
+                                key={post._id}
+                            >
+                                {content}
+                            </div>
+                        );
+                    })}
                 </div>
             )}
 
@@ -129,11 +155,41 @@ export default function Profile() {
                         <p>No comments yet</p>
                     )}
 
-                    {comments.map(comment => (
-                        <div className="profile-post" key={comment._id}>
-                            <p>{comment.body}</p>
-                        </div>
-                    ))}
+                    {comments.map(comment => {
+                        const post = comment.post;
+                        const communityName = post?.community?.name;
+
+                        return (
+                            <div
+                                className="profile-comment-card"
+                                key={comment._id}
+                            >
+                                <div className="profile-comment-content">
+                                    <p>{comment.body}</p>
+                                    <span>{comment.score ?? 0} points</span>
+                                </div>
+
+                                {post?._id && communityName ? (
+                                    <Link
+                                        className="profile-comment-post"
+                                        to={`/r/${communityName}/comments/${post._id}`}
+                                    >
+                                        <small>
+                                            Commented on r/{communityName}
+                                        </small>
+
+                                        <h4>{post.title}</h4>
+
+                                        <small>View post →</small>
+                                    </Link>
+                                ) : (
+                                    <div className="profile-comment-post">
+                                        <small>Post unavailable</small>
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
                 </div>
             )}
         </div>

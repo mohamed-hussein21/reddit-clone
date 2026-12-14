@@ -1,1 +1,305 @@
+paths:
+  /users/{username}:
+    get:
+      tags:
+        - Users
+      summary: Get user profile
+      description: Returns the public profile of a user.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileUsername'
+      responses:
+        '200':
+          description: Profile retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProfile'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /users/me:
+    patch:
+      tags:
+        - Users
+      summary: Update my profile
+      description: Updates the authenticated user's display name and bio.
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                displayName:
+                  type: string
+                  maxLength: 30
+                  example: Youssef Ahmed
+                bio:
+                  type: string
+                  maxLength: 200
+                  example: Engineering student
+      responses:
+        '200':
+          description: Profile updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProfile'
+        '400':
+          description: Invalid display name or bio
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /users/me/avatar:
+    post:
+      tags:
+        - Users
+      summary: Upload profile avatar
+      description: Uploads a JPG or PNG image with a maximum size of 2 MB to Cloudinary.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - avatar
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                  description: JPG or PNG image, maximum 2 MiB.
+      responses:
+        '200':
+          description: Avatar uploaded successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProfile'
+        '400':
+          description: Missing image, invalid image or unsupported file type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /users/{username}/posts:
+    get:
+      tags:
+        - Users
+      summary: Get user posts
+      description: Returns the user's posts excluding deleted posts, removed posts and posts in private communities. Results are sorted from newest to oldest.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileUsername'
+      responses:
+        '200':
+          description: Posts retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProfilePost'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /users/{username}/comments:
+    get:
+      tags:
+        - Users
+      summary: Get user comments
+      description: Returns the user's comments with their related post titles and community names. Comments in private communities and comments on deleted or removed posts are excluded.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ProfileUsername'
+      responses:
+        '200':
+          description: Comments retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProfileComment'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /users/me/communities:
+    get:
+      tags:
+        - Users
+      summary: Get my communities
+      description: Returns the authenticated user's community memberships.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Community memberships retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProfileMembership'
+        '401':
+          description: Authentication required or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  parameters:
+    ProfileUsername:
+      name: username
+      in: path
+      required: true
+      description: Username of the requested user
+      schema:
+        type: string
+      example: joeee
+
+  schemas:
+    PublicProfile:
+      type: object
+      properties:
+        _id:
+          type: string
+        username:
+          type: string
+        displayName:
+          type: string
+        bio:
+          type: string
+        avatar:
+          type: string
+        banner:
+          type: string
+        karma:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    ProfileCommunity:
+      type: object
+      properties:
+        _id:
+          type: string
+        name:
+          type: string
+          example: programming
+
+    ProfilePost:
+      type: object
+      properties:
+        _id:
+          type: string
+        author:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        image:
+          type: string
+        score:
+          type: integer
+        community:
+          $ref: '#/components/schemas/ProfileCommunity'
+        createdAt:
+          type: string
+          format: date-time
+
+    ProfileComment:
+      type: object
+      properties:
+        _id:
+          type: string
+        author:
+          type: string
+        body:
+          type: string
+        score:
+          type: integer
+        post:
+          type: object
+          properties:
+            _id:
+              type: string
+            title:
+              type: string
+            community:
+              $ref: '#/components/schemas/ProfileCommunity'
+        createdAt:
+          type: string
+          format: date-time
+
+    ProfileMembership:
+      type: object
+      properties:
+        _id:
+          type: string
+        user:
+          type: string
+        community:
+          type: object
+          properties:
+            _id:
+              type: string
+            name:
+              type: string
+            title:
+              type: string
+            description:
+              type: string
+            icon:
+              type: string
+            banner:
+              type: string
+            type:
+              type: string
+              enum:
+                - public
+                - restricted
+                - private
+            membersCount:
+              type: integer
 # OpenAPI paths for /users  (picked up automatically by swagger-jsdoc)

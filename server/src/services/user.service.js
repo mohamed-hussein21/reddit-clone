@@ -1,8 +1,9 @@
+
 import User from '../models/User.js';
 import Post from '../models/Post.js';
 import Comment from '../models/Comment.js';
 import Membership from '../models/Membership.js';
-import '../models/Community.js';
+import Community from '../models/Community.js';
 
 const publicFields =
     'username displayName bio avatar banner karma createdAt';
@@ -25,17 +26,26 @@ export async function updateProfile(userId, data) {
 }
 
 export async function getUserPosts(userId) {
+    const privateIds = await Community.distinct('_id', {
+        type: 'private'
+    });
+
     return await Post.find({
         author: userId,
         isDeleted: false,
-        isRemoved: false
+        isRemoved: false,
+        community: { $nin: privateIds }
     })
         .populate('community', 'name')
         .sort({ createdAt: -1 });
 }
 
 export async function getUserComments(userId) {
-    return await Comment.find({
+    const privateIds = await Community.distinct('_id', {
+        type: 'private'
+    });
+
+    const comments = await Comment.find({
         author: userId,
         isDeleted: false,
         isRemoved: false
@@ -45,7 +55,8 @@ export async function getUserComments(userId) {
             select: 'title community',
             match: {
                 isDeleted: false,
-                isRemoved: false
+                isRemoved: false,
+                community: { $nin: privateIds }
             },
             populate: {
                 path: 'community',
@@ -53,6 +64,10 @@ export async function getUserComments(userId) {
             }
         })
         .sort({ createdAt: -1 });
+
+    return comments.filter(comment =>
+        comment.post && comment.post.community
+    );
 }
 
 export async function getUserCommunities(userId) {

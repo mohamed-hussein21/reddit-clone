@@ -1,7 +1,74 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createCommunity } from '../api/communities.api.js';
 import '../styles/community.css';
+
+function ImageUpload({ id, label, file, onChange, disabled }) {
+  const [preview, setPreview] = useState('');
+
+  useEffect(() => {
+    if (!file) {
+      setPreview('');
+      return;
+    }
+
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  return (
+    <div className="community-form-group">
+      <label htmlFor={id}>{label} (Optional)</label>
+
+      <p>JPG or PNG, maximum 2 MB.</p>
+
+      <input
+        id={id}
+        type="file"
+        accept="image/jpeg,image/png"
+        disabled={disabled}
+        onChange={(e) => {
+          const selectedFile = e.target.files?.[0];
+
+          if (selectedFile) {
+            onChange(selectedFile);
+          }
+
+          e.target.value = '';
+        }}
+      />
+
+      {file && (
+        <div className="community-image-preview">
+          {preview && (
+            <img
+              src={preview}
+              alt={`${label} preview`}
+              className={
+                id === 'community-icon'
+                  ? 'community-icon-preview'
+                  : 'community-banner-preview'
+              }
+            />
+          )}
+
+          <small>{file.name}</small>
+
+          <button
+            type="button"
+            className="community-remove-image"
+            onClick={() => onChange(null)}
+            disabled={disabled}
+          >
+            Remove
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function CreateCommunity() {
   const navigate = useNavigate();
@@ -11,8 +78,34 @@ export default function CreateCommunity() {
   const [description, setDescription] = useState('');
   const [type, setType] = useState('public');
 
+  const [icon, setIcon] = useState(null);
+  const [banner, setBanner] = useState(null);
+
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  function handleImageChange(file, setter) {
+    setError('');
+
+    if (!file) {
+      setter(null);
+      return;
+    }
+
+    const allowedTypes = ['image/jpeg', 'image/png'];
+
+    if (!allowedTypes.includes(file.type)) {
+      setError('Only JPG and PNG images are allowed.');
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      setError('Each image must be under 2 MB.');
+      return;
+    }
+
+    setter(file);
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -38,18 +131,26 @@ export default function CreateCommunity() {
     setLoading(true);
 
     try {
-      const community = await createCommunity({
-        name: trimmedName,
-        title: title.trim(),
-        description,
-        type,
-      });
+      const formData = new FormData();
+
+      formData.append('name', trimmedName);
+      formData.append('title', title.trim());
+      formData.append('description', description);
+      formData.append('type', type);
+
+      if (icon) {
+        formData.append('icon', icon);
+      }
+
+      if (banner) {
+        formData.append('banner', banner);
+      }
+
+      const community = await createCommunity(formData);
 
       navigate(`/r/${community.name}`);
     } catch (err) {
-        setError(
-          err.message || 'Failed to create community.'
-        );
+      setError(err.message || 'Failed to create community.');
     } finally {
       setLoading(false);
     }
@@ -112,6 +213,22 @@ export default function CreateCommunity() {
 
           <small>{description.length}/500 characters</small>
         </div>
+
+        <ImageUpload
+          id="community-icon"
+          label="Community Icon"
+          file={icon}
+          onChange={(file) => handleImageChange(file, setIcon)}
+          disabled={loading}
+        />
+
+        <ImageUpload
+          id="community-banner"
+          label="Community Banner"
+          file={banner}
+          onChange={(file) => handleImageChange(file, setBanner)}
+          disabled={loading}
+        />
 
         <fieldset className="community-type-group">
           <legend>Community type</legend>

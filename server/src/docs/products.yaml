@@ -1,0 +1,517 @@
+tags:
+  - name: Marketplace
+    description: Browse, sell and search for products priced in EGP.
+
+paths:
+  /products:
+    get:
+      tags: [Marketplace]
+      summary: Browse and filter available products
+      description: >
+        Public. Matches all supplied filters and excludes sold products.
+        Results are newest first. Price bounds are inclusive and minPrice
+        must be less than or equal to maxPrice.
+      parameters:
+        - name: q
+          in: query
+          description: Case-insensitive literal text in the title, description or category.
+          schema: { type: string, minLength: 1, maxLength: 100 }
+          example: laptop
+        - name: category
+          in: query
+          schema:
+            $ref: '#/components/schemas/ProductCategory'
+        - name: condition
+          in: query
+          schema:
+            $ref: '#/components/schemas/ProductCondition'
+        - name: minPrice
+          in: query
+          description: Minimum price in EGP.
+          schema: { type: number, minimum: 0 }
+        - name: maxPrice
+          in: query
+          description: Maximum price in EGP.
+          schema: { type: number, minimum: 0 }
+        - $ref: '#/components/parameters/ProductPage'
+        - $ref: '#/components/parameters/ProductLimit'
+      responses:
+        '200':
+          $ref: '#/components/responses/ProductResults'
+        '400':
+          description: Invalid filters or price range.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/ProductServerError'
+
+    post:
+      tags: [Marketplace]
+      summary: Create a product listing
+      description: >
+        The authenticated user becomes the seller. The listing starts as available.
+        Use multipart/form-data to include an image. Send price as a string in JSON.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductCreateForm'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCreate'
+      responses:
+        '201':
+          description: Product created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductWriteResponse'
+        '400':
+          description: Invalid product data, unsupported image type or oversized image.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/ProductUnauthorized'
+        '500':
+          $ref: '#/components/responses/ProductServerError'
+
+  /products/mine:
+    get:
+      tags: [Marketplace]
+      summary: Get my products
+      description: >
+        Returns only the signed-in seller's products, newest first.
+        Omit status to include both available and sold products.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ProductStatus'
+        - $ref: '#/components/parameters/ProductPage'
+        - $ref: '#/components/parameters/ProductLimit'
+      responses:
+        '200':
+          description: One page of the signed-in seller's products.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPageResponse'
+        '400':
+          description: Invalid product status.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/ProductUnauthorized'
+        '500':
+          $ref: '#/components/responses/ProductServerError'
+
+  /products/{id}:
+    get:
+      tags: [Marketplace]
+      summary: Get a product by ID
+      description: Public. Includes seller details and works for sold products.
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: Product details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductReadResponse'
+        '400':
+          description: Invalid product ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/ProductNotFound'
+        '500':
+          $ref: '#/components/responses/ProductServerError'
+
+    patch:
+      tags: [Marketplace]
+      summary: Edit a listing or mark it as sold
+      description: >
+        Only the seller can update a listing. Send at least one editable field
+        or a replacement image. Omitted fields keep their current values.
+        Use multipart/form-data for image replacement.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductUpdateForm'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductUpdate'
+            examples:
+              markSold:
+                summary: Mark as sold
+                value: { status: sold }
+              changePrice:
+                summary: Change the price in EGP
+                value: { price: '15000' }
+      responses:
+        '200':
+          description: Updated product.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductWriteResponse'
+        '400':
+          description: Invalid ID, empty update, invalid fields or invalid image.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/ProductUnauthorized'
+        '403':
+          $ref: '#/components/responses/ProductForbidden'
+        '404':
+          $ref: '#/components/responses/ProductNotFound'
+        '500':
+          $ref: '#/components/responses/ProductServerError'
+
+    delete:
+      tags: [Marketplace]
+      summary: Delete a product listing
+      description: Only the seller can delete this listing.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: Product deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: { type: string, example: Product deleted successfully }
+        '400':
+          description: Invalid product ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/ProductUnauthorized'
+        '403':
+          $ref: '#/components/responses/ProductForbidden'
+        '404':
+          $ref: '#/components/responses/ProductNotFound'
+        '500':
+          $ref: '#/components/responses/ProductServerError'
+
+  /products/ai-search:
+    post:
+      tags: [Marketplace]
+      summary: Search for available products using Gemini
+      description: >
+        Gemini converts Arabic, English or Franco Arabic into validated keyword,
+        category, condition and price filters. MongoDB returns matching available
+        listings, newest first. An empty result page is valid. Each authenticated
+        request counts toward 10 AI searches per user per hour, including page
+        requests. Post summaries have a separate allowance.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProductPage'
+        - $ref: '#/components/parameters/ProductLimit'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prompt]
+              properties:
+                prompt:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+                  description: Nonblank search request, trimmed before validation.
+            examples:
+              arabic:
+                summary: Arabic
+                value:
+                  prompt: عايز لابتوب تحت ٢٠ ألف
+              english:
+                summary: English
+                value:
+                  prompt: Used iPhone under 15000 EGP
+              francoArabic:
+                summary: Franco Arabic
+                value:
+                  prompt: 3awez laptop taht el 20k
+      responses:
+        '200':
+          $ref: '#/components/responses/ProductResults'
+        '400':
+          description: Missing or invalid prompt, or no search filters found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/ProductUnauthorized'
+        '429':
+          description: AI search limit exceeded. Wait for the hourly window to reset.
+          headers:
+            Retry-After:
+              description: Seconds until the request can be retried.
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: { message: Too many AI search requests }
+        '500':
+          $ref: '#/components/responses/ProductServerError'
+        '502':
+          description: Gemini unavailable or returned empty, malformed or invalid filters.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  parameters:
+    ProductId:
+      name: id
+      in: path
+      required: true
+      description: Product ObjectId.
+      schema:
+        $ref: '#/components/schemas/ProductObjectId'
+    ProductPage:
+      name: page
+      in: query
+      description: Page number, starting at 1.
+      schema: { type: integer, minimum: 1, default: 1 }
+    ProductLimit:
+      name: limit
+      in: query
+      description: Products per page, capped at 50.
+      schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+
+  schemas:
+    ProductObjectId:
+      type: string
+      pattern: '^[a-fA-F0-9]{24}$'
+      example: '64b123456789abcdef012345'
+    ProductTitle:
+      type: string
+      minLength: 1
+      maxLength: 100
+      example: Laptop
+    ProductDescription:
+      type: string
+      minLength: 1
+      maxLength: 2000
+      example: 14-inch laptop with 16 GB RAM
+    ProductPriceInput:
+      type: string
+      minLength: 1
+      description: Nonnegative decimal string in EGP.
+      example: '17000'
+    ProductCategory:
+      type: string
+      enum: [electronics, books, clothing, cars, other]
+    ProductCondition:
+      type: string
+      enum: [new, like-new, used]
+    ProductStatus:
+      type: string
+      enum: [available, sold]
+
+    ProductCreate:
+      type: object
+      required: [title, description, price, category, condition]
+      properties:
+        title:
+          $ref: '#/components/schemas/ProductTitle'
+        description:
+          $ref: '#/components/schemas/ProductDescription'
+        price:
+          $ref: '#/components/schemas/ProductPriceInput'
+        category:
+          $ref: '#/components/schemas/ProductCategory'
+        condition:
+          $ref: '#/components/schemas/ProductCondition'
+    ProductCreateForm:
+      type: object
+      required: [title, description, price, category, condition]
+      properties:
+        title:
+          $ref: '#/components/schemas/ProductTitle'
+        description:
+          $ref: '#/components/schemas/ProductDescription'
+        price:
+          $ref: '#/components/schemas/ProductPriceInput'
+        category:
+          $ref: '#/components/schemas/ProductCategory'
+        condition:
+          $ref: '#/components/schemas/ProductCondition'
+        image:
+          type: string
+          format: binary
+          description: One JPEG or PNG file, up to 2 MB.
+    ProductUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        title:
+          $ref: '#/components/schemas/ProductTitle'
+        description:
+          $ref: '#/components/schemas/ProductDescription'
+        price:
+          $ref: '#/components/schemas/ProductPriceInput'
+        category:
+          $ref: '#/components/schemas/ProductCategory'
+        condition:
+          $ref: '#/components/schemas/ProductCondition'
+        status:
+          $ref: '#/components/schemas/ProductStatus'
+    ProductUpdateForm:
+      type: object
+      minProperties: 1
+      properties:
+        title:
+          $ref: '#/components/schemas/ProductTitle'
+        description:
+          $ref: '#/components/schemas/ProductDescription'
+        price:
+          $ref: '#/components/schemas/ProductPriceInput'
+        category:
+          $ref: '#/components/schemas/ProductCategory'
+        condition:
+          $ref: '#/components/schemas/ProductCondition'
+        status:
+          $ref: '#/components/schemas/ProductStatus'
+        image:
+          type: string
+          format: binary
+          description: One JPEG or PNG file, up to 2 MB.
+
+    Product:
+      type: object
+      required: [_id, title, description, price, category, condition, status, createdAt, updatedAt]
+      properties:
+        _id:
+          $ref: '#/components/schemas/ProductObjectId'
+        title:
+          $ref: '#/components/schemas/ProductTitle'
+        description:
+          $ref: '#/components/schemas/ProductDescription'
+        price:
+          type: number
+          minimum: 0
+          description: Price in EGP.
+          example: 17000
+        category:
+          $ref: '#/components/schemas/ProductCategory'
+        condition:
+          $ref: '#/components/schemas/ProductCondition'
+        status:
+          $ref: '#/components/schemas/ProductStatus'
+        imageUrl: { type: string, format: uri }
+        imagePublicId: { type: string, example: reddit-clone/products/sample }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        __v: { type: integer, example: 0 }
+    ProductWithSeller:
+      allOf:
+        - $ref: '#/components/schemas/Product'
+        - type: object
+          required: [seller]
+          properties:
+            seller:
+              type: object
+              nullable: true
+              required: [_id, username]
+              properties:
+                _id:
+                  $ref: '#/components/schemas/ProductObjectId'
+                username: { type: string, example: seller01 }
+    ProductReadResponse:
+      type: object
+      required: [product]
+      properties:
+        product:
+          $ref: '#/components/schemas/ProductWithSeller'
+    ProductWriteResponse:
+      type: object
+      required: [product]
+      properties:
+        product:
+          allOf:
+            - $ref: '#/components/schemas/Product'
+            - type: object
+              required: [seller]
+              properties:
+                seller:
+                  $ref: '#/components/schemas/ProductObjectId'
+    ProductPageResponse:
+      type: object
+      required: [products, page, limit, hasMore]
+      properties:
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductWithSeller'
+        page: { type: integer, minimum: 1, example: 1 }
+        limit: { type: integer, minimum: 1, maximum: 50, example: 10 }
+        hasMore: { type: boolean, example: false }
+
+  responses:
+    ProductResults:
+      description: One page of available products.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProductPageResponse'
+    ProductUnauthorized:
+      description: Missing, expired or invalid bearer token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ProductForbidden:
+      description: Only the seller can modify or delete this listing.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ProductNotFound:
+      description: Product not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ProductServerError:
+      description: Unexpected server error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

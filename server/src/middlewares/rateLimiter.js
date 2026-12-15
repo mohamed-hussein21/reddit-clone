@@ -12,3 +12,18 @@ export const aiLimiter = rateLimit({
     message: 'Too many summary requests. Try again in an hour.',
   },
 });
+export const aiSearchLimiter = rateLimit({
+
+    windowMs: 60 * 60 * 1000, //1H in ms
+
+    max: 10,//10 fel sa3a
+
+    keyGenerator: function(req) {
+        return req.user._id.toString();
+    },
+
+    message: {
+        message: 'Too many AI search requests'
+    }
+
+});

@@ -1,0 +1,273 @@
+.page-content:has(.market) {
+  min-width: 0;
+}
+
+.market {
+  max-width: 960px;
+  margin: 0 auto;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.market h1 {
+  font-size: 23px;
+  line-height: 1.25;
+}
+
+.market-header,
+.market-actions,
+.market-row,
+.market-pages {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.market-header {
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.market-actions,
+.market-header {
+  flex-wrap: wrap;
+}
+
+.market button,
+.market-switch,
+.market-primary {
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  padding: 7px 16px;
+  background: var(--color-card);
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.market .market-primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: white;
+}
+
+.market button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.market button:hover:not(:disabled),
+.market-switch:hover,
+.market-primary:hover,
+.product-card:hover {
+  border-color: var(--color-text-muted);
+}
+
+.market-search,
+.market-form,
+.product-details,
+.product-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-card);
+}
+
+.market-search,
+.market-normal-search,
+.market-form,
+.market-form label {
+  display: grid;
+  gap: 12px;
+}
+
+.market-search {
+  padding: 14px 16px 16px;
+  margin-bottom: 18px;
+}
+
+.market-search .market-actions {
+  gap: 20px;
+}
+
+.market-search .market-actions button {
+  padding: 0 0 5px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+
+.market-search button[aria-pressed="true"] {
+  border-bottom-color: var(--color-primary);
+}
+
+.market input,
+.market textarea,
+.market select {
+  min-width: 0;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 400;
+}
+
+[data-theme="dark"] .market {
+  color-scheme: dark;
+}
+
+.market-row label,
+.market-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.market-filters {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1.4fr 1.4fr auto;
+  gap: 10px;
+}
+
+.market-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.product-card {
+  overflow: hidden;
+}
+
+.product-image {
+  width: 100%;
+  aspect-ratio: 320 / 190;
+  display: grid;
+  place-items: center;
+  object-fit: cover;
+  background: var(--color-bg);
+}
+
+.product-info {
+  display: grid;
+  gap: 5px;
+  padding: 12px 14px;
+}
+
+.product-info strong {
+  font-size: 18px;
+}
+
+.product-info h2 {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.market-muted {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.market-condition,
+.market select {
+  text-transform: capitalize;
+}
+
+.market-pages {
+  justify-content: center;
+  margin: 22px 0;
+}
+
+.market-back {
+  display: inline-block;
+  margin-bottom: 16px;
+  color: var(--color-blue);
+}
+
+.product-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  overflow: hidden;
+}
+
+.product-details .product-image {
+  object-fit: contain;
+}
+
+.product-details .product-info {
+  gap: 14px;
+  padding: 22px;
+}
+
+.product-description {
+  white-space: pre-wrap;
+}
+
+.market .market-delete,
+.market [role="alert"] {
+  color: #ba3026;
+}
+
+[data-theme="dark"] .market .market-delete,
+[data-theme="dark"] .market [role="alert"] {
+  color: #ff9185;
+}
+
+.market-form {
+  max-width: 620px;
+  margin: auto;
+  padding: 20px;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.market-form label {
+  font-weight: 600;
+  gap: 5px;
+}
+
+.market-form textarea {
+  resize: vertical;
+}
+
+.market-form .product-image {
+  max-width: 260px;
+  object-fit: contain;
+}
+
+@media (max-width: 1020px) {
+  .market-grid,
+  .market-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .market-filters button {
+    justify-self: start;
+  }
+
+  .product-details {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 540px) {
+  .market-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .market-form .market-row {
+    display: grid;
+  }
+
+  .market h1 {
+    font-size: 20px;
+  }
+
+  .market button,
+  .market-primary {
+    padding: 7px 12px;
+  }
+}

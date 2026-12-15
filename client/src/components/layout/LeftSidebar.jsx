@@ -7,6 +7,7 @@ import {
   FiMessageSquare,
   FiPlus,
   FiPlusCircle,
+  FiShoppingBag,
   FiTrendingUp,
 } from 'react-icons/fi';
 import api from '../../api/axios';
@@ -146,37 +147,44 @@ export default function LeftSidebar() {
           )}
         </div>
 
-        {user && (
-          <div className="left-sidebar-section">
-            <button
-              type="button"
-              className="left-sidebar-heading-btn"
-              onClick={() => toggleSection('actions')}
-              aria-expanded={openSections.actions}
-            >
-              <span>Actions</span>
-              {openSections.actions ? (
-                <FiChevronUp aria-hidden="true" />
-              ) : (
-                <FiChevronDown aria-hidden="true" />
-              )}
-            </button>
-
-            {openSections.actions && (
-              <>
-                <NavLink to="/submit" className="left-sidebar-link">
-                  <FiPlusCircle aria-hidden="true" />
-                  <span>Create Post</span>
-                </NavLink>
-
-                <NavLink to="/chat" className="left-sidebar-link">
-                  <FiMessageSquare aria-hidden="true" />
-                  <span>Chat</span>
-                </NavLink>
-              </>
+        <div className="left-sidebar-section">
+          <button
+            type="button"
+            className="left-sidebar-heading-btn"
+            onClick={() => toggleSection('actions')}
+            aria-expanded={openSections.actions}
+          >
+            <span>Actions</span>
+            {openSections.actions ? (
+              <FiChevronUp aria-hidden="true" />
+            ) : (
+              <FiChevronDown aria-hidden="true" />
             )}
-          </div>
-        )}
+          </button>
+
+          {openSections.actions && (
+            <>
+              <NavLink to="/marketplace" className="left-sidebar-link">
+                <FiShoppingBag aria-hidden="true" />
+                <span>Marketplace</span>
+              </NavLink>
+
+              {user && (
+                <>
+                  <NavLink to="/submit" className="left-sidebar-link">
+                    <FiPlusCircle aria-hidden="true" />
+                    <span>Create Post</span>
+                  </NavLink>
+
+                  <NavLink to="/chat" className="left-sidebar-link">
+                    <FiMessageSquare aria-hidden="true" />
+                    <span>Chat</span>
+                  </NavLink>
+                </>
+              )}
+            </>
+          )}
+        </div>
 
         {recentNames.length > 0 && (
           <div className="left-sidebar-section">

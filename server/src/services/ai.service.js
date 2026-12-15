@@ -73,3 +73,43 @@ export const summarizePost = async (postId, userId) => {
 
   return { summary, cached: false };
 };
+
+// Marketplace AI Search
+
+function buildProductPrompt(userPrompt) {
+
+    const prompt =
+        'Understand the user product search request. ' +
+        'Understand Arabic, English and Franco Arabic. ' +
+        'Extract only the following filters:\n\n' +
+        'q: product keyword in English, even if the user writes in Arabic or Franco Arabic.\n' +
+        'minPrice: minimum price\n' +
+        'maxPrice: maximum price\n' +
+        'category: electronics, books, clothing, cars, other\n' +
+        'For car searches use category cars. Only set q if a specific make or model is given, using just that make or model.\n' +
+        'condition: new, like-new, used\n\n' +
+        'Prices must be numbers in EGP. ' +
+        'Convert 20k to 20000. ' +
+        'Do not invent missing filters. ' +
+        'Return only a JSON object without markdown. ' +
+        'Return {} if no valid filters are found.\n\n' +
+        `User request: ${userPrompt}`;
+
+    return prompt;
+}
+
+export async function extractProductFilters(userPrompt) {
+
+    const prompt = buildProductPrompt(userPrompt);
+
+    const response = await generateSummary(prompt);
+
+    if (!response)
+        throw new ApiError(502, 'AI returned an empty response');
+
+    try {
+        return JSON.parse(response);
+    } catch {
+        throw new ApiError(502, 'Invalid AI response');
+    }
+}

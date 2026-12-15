@@ -13,6 +13,7 @@ import Profile from '../pages/Profile';
 import EditProfile from '../pages/EditProfile';
 import Search from '../pages/Search';
 import Chat from '../pages/Chat';
+import Marketplace from '../pages/Marketplace';
 import NotFound from '../pages/NotFound';
 
 export default function AppRouter() {
@@ -27,6 +28,7 @@ export default function AppRouter() {
         <Route path="/r/:name/comments/:postId" element={<PostDetails />} />
         <Route path="/user/:username" element={<Profile />} />
         <Route path="/search" element={<Search />} />
+        <Route path="/marketplace/:id?" element={<Marketplace />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/submit" element={<CreatePost />} />
           <Route path="/r/:name/submit" element={<CreatePost />} />

@@ -354,6 +354,10 @@ a.profile-comment-post:focus-visible {
   cursor: pointer;
 }
 
+.profile-chat-button {
+  margin-top: 15px;
+}
+
 @media (max-width: 600px) {
   .profile-comment-card {
     flex-direction: column;

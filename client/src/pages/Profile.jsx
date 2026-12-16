@@ -77,6 +77,15 @@ export default function Profile() {
         <div className="profile-page">
             <ProfileHeader user={profile} isOwner={isOwner} />
 
+            {user && !isOwner && (
+                <Link
+                    className="profile-button profile-chat-button"
+                    to={`/chat?with=${encodeURIComponent(profile.username)}`}
+                >
+                    Chat
+                </Link>
+            )}
+
             {isOwner && (
                 <button
                     className="logout-button"

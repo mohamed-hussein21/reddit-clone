@@ -1,1 +1,163 @@
-# OpenAPI paths for /chat  (picked up automatically by swagger-jsdoc)
+# Chat endpoints (bonus). Real-time delivery uses Socket.IO:
+# the client connects with { auth: { token } } and listens to "message:new".
+paths:
+  /chat/conversations:
+    get:
+      tags:
+        - Chat
+      summary: My conversations, most recent first
+      description: Each item has the other user and the last message. Up to 50.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConversationSummary'
+        '401':
+          description: Not logged in
+
+    post:
+      tags:
+        - Chat
+      summary: Open the conversation with a user (created the first time)
+      description: >
+        Returns the same conversation every time for the same two users
+        (participantsKey is unique).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username]
+              properties:
+                username:
+                  type: string
+                  example: seed_tim1
+      responses:
+        '200':
+          description: The conversation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationSummary'
+        '400':
+          description: Invalid data, or you tried to chat with yourself
+        '401':
+          description: Not logged in
+        '404':
+          description: User not found
+
+  /chat/conversations/{id}/messages:
+    get:
+      tags:
+        - Chat
+      summary: Messages of a conversation (30 per page, oldest first in the page)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ConversationIdPath'
+        - in: query
+          name: before
+          required: false
+          schema:
+            type: string
+          description: Id of the oldest message you have, to load the page before it
+      responses:
+        '200':
+          description: A page of messages
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChatMessage'
+                  hasMore:
+                    type: boolean
+        '400':
+          description: Invalid id or cursor
+        '401':
+          description: Not logged in
+        '404':
+          description: Conversation not found (or you are not part of it)
+
+    post:
+      tags:
+        - Chat
+      summary: Send a message
+      description: >
+        Saved in the database, then emitted as "message:new" over Socket.IO
+        to both users (room "user:<id>").
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ConversationIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                  example: Hi!
+      responses:
+        '201':
+          description: The saved message
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+        '400':
+          description: Invalid data
+        '401':
+          description: Not logged in
+        '404':
+          description: Conversation not found (or you are not part of it)
+
+components:
+  parameters:
+    ConversationIdPath:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+
+  schemas:
+    ChatMessage:
+      type: object
+      properties:
+        _id: { type: string }
+        conversation: { type: string }
+        sender: { type: string }
+        text: { type: string }
+        createdAt: { type: string, format: date-time }
+    ConversationSummary:
+      type: object
+      properties:
+        _id: { type: string }
+        otherUser:
+          $ref: '#/components/schemas/CommentAuthor'
+        lastMessage:
+          nullable: true
+          type: object
+          properties:
+            text: { type: string }
+            sender: { type: string }
+            createdAt: { type: string, format: date-time }
+        lastMessageAt: { type: string, format: date-time }

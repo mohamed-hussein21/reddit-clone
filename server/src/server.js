@@ -8,8 +8,8 @@ const server = http.createServer(app);
 initSocket(server);
 
 connectDB()
-  .then(() => server.listen(env.port, () => console.log(`🚀 Server on http://localhost:${env.port}`)))
+  .then(() => server.listen(env.port, () => console.log(`Server on http://localhost:${env.port}`)))
   .catch((err) => {
-    console.error('❌ DB connection failed:', err.message);
+    console.error('DB connection failed:', err.message);
     process.exit(1);
   });

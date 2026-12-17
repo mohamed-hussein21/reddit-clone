@@ -10,6 +10,8 @@ import {
   FiShoppingBag,
   FiTrendingUp,
 } from 'react-icons/fi';
+import { useUnread } from '../../hooks/useUnread';
+import UnreadBadge from '../common/UnreadBadge';
 import api from '../../api/axios';
 import { handleApiError } from '../../api/auth.api';
 import { useAuth } from '../../hooks/useAuth';
@@ -59,6 +61,7 @@ async function fetchJoinedCommunities() {
 // Home / Popular links + Recent communities + joined communities list
 export default function LeftSidebar() {
   const { user } = useAuth();
+  const { count: unreadCount } = useUnread();
   const location = useLocation();
   const currentCommunityName = extractCommunityName(location.pathname);
 
@@ -179,6 +182,7 @@ export default function LeftSidebar() {
                   <NavLink to="/chat" className="left-sidebar-link">
                     <FiMessageSquare aria-hidden="true" />
                     <span>Chat</span>
+                    <UnreadBadge count={unreadCount} />
                   </NavLink>
                 </>
               )}

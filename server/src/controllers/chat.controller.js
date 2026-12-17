@@ -57,3 +57,23 @@ export async function sendMessage(req, res, next) {
     next(error);
   }
 }
+
+// GET /api/chat/unread-count
+export async function getUnreadCount(req, res, next) {
+  try {
+    const count = await chatService.getUnreadCount(req.user._id);
+    res.json({ count });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// POST /api/chat/conversations/:id/read
+export async function markAsRead(req, res, next) {
+  try {
+    const result = await chatService.markAsRead(req.params.id, req.user._id);
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../hooks/useAuth';
@@ -28,11 +28,20 @@ export default function Chat() {
 
   const withUser = searchParams.get('with');
 
-  // Latest list for the socket handler (it is registered once, so it cannot read state directly)
+  // Latest values for the socket handlers (they are registered once, so they cannot read state directly)
   const conversationsRef = useRef(conversations);
+  const activeIdRef = useRef(activeId);
   useEffect(() => {
     conversationsRef.current = conversations;
-  }, [conversations]);
+    activeIdRef.current = activeId;
+  }, [conversations, activeId]);
+
+  // Clear a conversation's unread badge (ChatWindow calls this after marking it read)
+  const clearUnread = useCallback((conversationId) => {
+    setConversations((list) =>
+      list.map((c) => (c._id === conversationId ? { ...c, unreadCount: 0 } : c))
+    );
+  }, []);
 
   // Load my conversations
   useEffect(() => {
@@ -96,18 +105,33 @@ export default function Chat() {
         return;
       }
 
+      // One more unread, unless it is from me or the conversation is open right now
+      const fromOther = String(message.sender) !== String(user._id);
+      const isOpen = String(activeIdRef.current) === String(message.conversation);
+
       setConversations((list) =>
         moveToTop(list, {
           ...existing,
           lastMessage: { text: message.text, sender: message.sender, createdAt: message.createdAt },
           lastMessageAt: message.createdAt,
+          unreadCount: fromOther && !isOpen ? (existing.unreadCount ?? 0) + 1 : existing.unreadCount,
         })
       );
     }
 
+    // I read a conversation in another tab: clear its badge here too
+    function handleRead({ conversation, readerId }) {
+      if (String(readerId) === String(user._id)) clearUnread(String(conversation));
+    }
+
     socket.on('message:new', handleNew);
-    return () => socket.off('message:new', handleNew);
-  }, [socket]);
+    socket.on('conversation:read', handleRead);
+
+    return () => {
+      socket.off('message:new', handleNew);
+      socket.off('conversation:read', handleRead);
+    };
+  }, [socket, user._id, clearUnread]);
 
   async function handleStart(username) {
     try {
@@ -132,10 +156,16 @@ export default function Chat() {
         activeId={activeId}
         onSelect={setActiveId}
         onStart={handleStart}
+        currentUserId={user._id}
       />
 
       {active ? (
-        <ChatWindow key={active._id} conversation={active} userId={user._id} />
+        <ChatWindow
+          key={active._id}
+          conversation={active}
+          userId={user._id}
+          onRead={clearUnread}
+        />
       ) : (
         <section className="chat-window chat-empty">
           <p className="chat-muted">Choose a conversation or start a new one</p>

@@ -32,7 +32,7 @@ async function findMyConversation(conversationId, userId) {
 }
 
 // Shape sent to the client: the other user instead of the participants array
-function toSummary(conversation, userId, lastMessage = null) {
+function toSummary(conversation, userId, lastMessage = null, unreadCount = 0) {
   const other = conversation.participants.find((p) => String(p._id) !== String(userId));
 
   return {
@@ -40,7 +40,13 @@ function toSummary(conversation, userId, lastMessage = null) {
     otherUser: other ?? null,
     lastMessage,
     lastMessageAt: conversation.lastMessageAt,
+    unreadCount,
   };
+}
+
+// Messages someone else sent that this user has not read yet
+function unreadFilter(userId) {
+  return { sender: { $ne: userId }, readBy: { $ne: userId } };
 }
 
 // Open the conversation with a user (create it the first time)
@@ -64,11 +70,14 @@ export async function startConversation(userId, username) {
     { new: true, upsert: true }
   ).populate('participants', publicUserFields);
 
-  const lastMessage = await Message.findOne({ conversation: conversation._id })
-    .sort({ createdAt: -1 })
-    .select('text sender createdAt');
+  const [lastMessage, unreadCount] = await Promise.all([
+    Message.findOne({ conversation: conversation._id })
+      .sort({ createdAt: -1 })
+      .select('text sender createdAt'),
+    Message.countDocuments({ conversation: conversation._id, ...unreadFilter(userId) }),
+  ]);
 
-  return toSummary(conversation, userId, lastMessage);
+  return toSummary(conversation, userId, lastMessage, unreadCount);
 }
 
 // My conversations, the most recent first, each with its last message
@@ -78,15 +87,28 @@ export async function getMyConversations(userId) {
     .limit(50)
     .populate('participants', publicUserFields);
 
-  const lastMessages = await Promise.all(
-    conversations.map((c) =>
-      Message.findOne({ conversation: c._id })
-        .sort({ createdAt: -1 })
-        .select('text sender createdAt')
-    )
-  );
+  const ids = conversations.map((c) => c._id);
 
-  return conversations.map((c, i) => toSummary(c, userId, lastMessages[i]));
+  const [lastMessages, unreadGroups] = await Promise.all([
+    Promise.all(
+      ids.map((id) =>
+        Message.findOne({ conversation: id })
+          .sort({ createdAt: -1 })
+          .select('text sender createdAt')
+      )
+    ),
+    // One query for all conversations: { _id: conversationId, count }
+    Message.aggregate([
+      { $match: { conversation: { $in: ids }, ...unreadFilter(userId) } },
+      { $group: { _id: '$conversation', count: { $sum: 1 } } },
+    ]),
+  ]);
+
+  const unreadByConversation = new Map(unreadGroups.map((g) => [String(g._id), g.count]));
+
+  return conversations.map((c, i) =>
+    toSummary(c, userId, lastMessages[i], unreadByConversation.get(String(c._id)) ?? 0)
+  );
 }
 
 // Messages of a conversation, newest page first.
@@ -106,7 +128,7 @@ export async function getMessages(conversationId, userId, before) {
   const messages = await Message.find(filter)
     .sort({ _id: -1 })
     .limit(MESSAGES_PAGE_SIZE + 1)
-    .select('conversation sender text createdAt');
+    .select('conversation sender text readBy createdAt');
 
   const hasMore = messages.length > MESSAGES_PAGE_SIZE;
   if (hasMore) messages.pop();
@@ -133,6 +155,7 @@ export async function sendMessage(conversationId, userId, text) {
     conversation: message.conversation,
     sender: message.sender,
     text: message.text,
+    readBy: [],
     createdAt: message.createdAt,
   };
 
@@ -146,4 +169,39 @@ export async function sendMessage(conversationId, userId, text) {
   }
 
   return payload;
+}
+
+// Total unread messages in all my conversations (the badge next to "Chat")
+export async function getUnreadCount(userId) {
+  const conversationIds = await Conversation.find({ participants: userId }).distinct('_id');
+
+  return Message.countDocuments({
+    conversation: { $in: conversationIds },
+    ...unreadFilter(userId),
+  });
+}
+
+// I opened the conversation: mark the other user's messages as read by me,
+// then tell both users in real time (the sender shows "Seen", my other tabs clear their badge)
+export async function markAsRead(conversationId, userId) {
+  const conversation = await findMyConversation(conversationId, userId);
+
+  const result = await Message.updateMany(
+    { conversation: conversation._id, ...unreadFilter(userId) },
+    { $addToSet: { readBy: userId } }
+  );
+
+  if (result.modifiedCount > 0) {
+    const io = getIO();
+    if (io) {
+      for (const participant of conversation.participants) {
+        io.to(`user:${participant}`).emit('conversation:read', {
+          conversation: conversation._id,
+          readerId: userId,
+        });
+      }
+    }
+  }
+
+  return { marked: result.modifiedCount };
 }

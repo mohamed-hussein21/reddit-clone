@@ -27,3 +27,17 @@ export async function sendMessage(conversationId, text) {
     .catch(handleApiError);
   return response.data;
 }
+
+// Total unread messages (the badge next to "Chat")
+export async function getUnreadCount() {
+  const response = await api.get('/chat/unread-count').catch(handleApiError);
+  return response.data.count;
+}
+
+// I opened the conversation: mark the other user's messages as read
+export async function markAsRead(conversationId) {
+  const response = await api
+    .post(`/chat/conversations/${conversationId}/read`)
+    .catch(handleApiError);
+  return response.data;
+}

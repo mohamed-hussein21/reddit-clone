@@ -1,5 +1,6 @@
 # Chat endpoints (bonus). Real-time delivery uses Socket.IO:
-# the client connects with { auth: { token } } and listens to "message:new".
+# the client connects with { auth: { token } } and listens to
+# "message:new" (a new message) and "conversation:read" (someone read a conversation).
 paths:
   /chat/conversations:
     get:
@@ -129,6 +130,54 @@ paths:
         '404':
           description: Conversation not found (or you are not part of it)
 
+  /chat/conversations/{id}/read:
+    post:
+      tags:
+        - Chat
+      summary: Mark the other user's messages in this conversation as read by me
+      description: >
+        Adds me to readBy of every unread message. If anything changed, emits
+        "conversation:read" { conversation, readerId } over Socket.IO to both
+        users (the sender shows "Seen", my other tabs clear their badge).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ConversationIdPath'
+      responses:
+        '200':
+          description: How many messages were marked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  marked: { type: integer, example: 3 }
+        '400':
+          description: Invalid id
+        '401':
+          description: Not logged in
+        '404':
+          description: Conversation not found (or you are not part of it)
+
+  /chat/unread-count:
+    get:
+      tags:
+        - Chat
+      summary: Total unread messages in all my conversations
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count: { type: integer, example: 5 }
+        '401':
+          description: Not logged in
+
 components:
   parameters:
     ConversationIdPath:
@@ -146,6 +195,10 @@ components:
         conversation: { type: string }
         sender: { type: string }
         text: { type: string }
+        readBy:
+          type: array
+          description: Ids of the users who read the message
+          items: { type: string }
         createdAt: { type: string, format: date-time }
     ConversationSummary:
       type: object
@@ -161,3 +214,6 @@ components:
             sender: { type: string }
             createdAt: { type: string, format: date-time }
         lastMessageAt: { type: string, format: date-time }
+        unreadCount:
+          type: integer
+          description: Messages from the other user I have not read yet

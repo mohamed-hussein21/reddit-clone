@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { getMessages, sendMessage } from '../../api/chat.api';
+import { getMessages, sendMessage, markAsRead } from '../../api/chat.api';
 import { useSocket } from '../../hooks/useSocket';
+import { useUnread } from '../../hooks/useUnread';
 import MessageBubble from './MessageBubble';
 
 // Add messages to the list without duplicates (a message can arrive twice:
@@ -12,8 +13,9 @@ function mergeMessages(current, incoming) {
 }
 
 // Right column: the messages of one conversation + the send box
-export default function ChatWindow({ conversation, userId }) {
+export default function ChatWindow({ conversation, userId, onRead }) {
   const socket = useSocket();
+  const { refresh: refreshUnread } = useUnread();
 
   const [messages, setMessages] = useState([]);
   const [hasMore, setHasMore] = useState(false);
@@ -28,6 +30,17 @@ export default function ChatWindow({ conversation, userId }) {
   const scrollToBottom = useRef(true);
 
   const conversationId = conversation._id;
+  const otherUserId = conversation.otherUser?._id;
+
+  // Tell the server I read this conversation, then update the badges
+  const readNow = useCallback(() => {
+    markAsRead(conversationId)
+      .then(() => {
+        refreshUnread();
+        onRead?.(conversationId);
+      })
+      .catch(() => {});
+  }, [conversationId, refreshUnread, onRead]);
 
   // Load the newest page when the conversation changes
   useEffect(() => {
@@ -43,6 +56,7 @@ export default function ChatWindow({ conversation, userId }) {
         scrollToBottom.current = true;
         setMessages(data.messages);
         setHasMore(data.hasMore);
+        readNow();
       })
       .catch((err) => {
         if (!ignore) setError(err.message || 'Failed to load messages');
@@ -54,7 +68,7 @@ export default function ChatWindow({ conversation, userId }) {
     return () => {
       ignore = true;
     };
-  }, [conversationId]);
+  }, [conversationId, readNow]);
 
   // New messages in real time
   useEffect(() => {
@@ -64,11 +78,33 @@ export default function ChatWindow({ conversation, userId }) {
       if (String(message.conversation) !== String(conversationId)) return;
       scrollToBottom.current = true;
       setMessages((current) => mergeMessages(current, [message]));
+
+      // The conversation is open in front of me, so their message is read right away
+      if (String(message.sender) !== String(userId)) readNow();
+    }
+
+    // The other user read the conversation: add them to readBy of my messages ("Seen")
+    function handleRead({ conversation: readConversation, readerId }) {
+      if (String(readConversation) !== String(conversationId)) return;
+      if (String(readerId) === String(userId)) return;
+
+      setMessages((current) =>
+        current.map((m) =>
+          String(m.sender) === String(userId) && !(m.readBy ?? []).includes(readerId)
+            ? { ...m, readBy: [...(m.readBy ?? []), readerId] }
+            : m
+        )
+      );
     }
 
     socket.on('message:new', handleNew);
-    return () => socket.off('message:new', handleNew);
-  }, [socket, conversationId]);
+    socket.on('conversation:read', handleRead);
+
+    return () => {
+      socket.off('message:new', handleNew);
+      socket.off('conversation:read', handleRead);
+    };
+  }, [socket, conversationId, userId, readNow]);
 
   // Keep the newest message in view (not when loading older ones)
   useEffect(() => {
@@ -114,6 +150,12 @@ export default function ChatWindow({ conversation, userId }) {
     }
   }
 
+  // "Seen" goes under my last message, if the other user has read it
+  const lastMine = [...messages].reverse().find((m) => String(m.sender) === String(userId));
+  const seen = Boolean(
+    lastMine && otherUserId && (lastMine.readBy ?? []).map(String).includes(String(otherUserId))
+  );
+
   return (
     <section className="chat-window">
       <header className="chat-window-header">
@@ -142,6 +184,8 @@ export default function ChatWindow({ conversation, userId }) {
         {messages.map((m) => (
           <MessageBubble key={m._id} message={m} isMine={String(m.sender) === String(userId)} />
         ))}
+
+        {seen && <p className="chat-seen">Seen</p>}
 
         <div ref={bottomRef} />
       </div>

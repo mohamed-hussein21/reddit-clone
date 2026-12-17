@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { FiExternalLink } from 'react-icons/fi';
 import { useVote } from '../../hooks/useVote';
 import { formatTime } from '../../utils/formatTime';
@@ -19,6 +19,7 @@ function getSafeExternalUrl(rawUrl) {
 }
 
 export default function PostCard({ post }) {
+  const navigate = useNavigate();
   const { score, userVote, onVote, disabled, error } = useVote(post?._id, 'Post');
 
   if (!post) return null;
@@ -29,8 +30,18 @@ export default function PostCard({ post }) {
     communityName && post._id ? `/r/${communityName}/comments/${post._id}` : null;
   const safeExternalUrl = post.type === 'link' ? getSafeExternalUrl(post.url) : null;
 
+  function handleCardClick(e) {
+    if (!postUrl) return;
+    if (e.target.closest('a, button, input, textarea, select, [role="button"]')) return;
+    if (window.getSelection()?.toString()) return;
+    navigate(postUrl);
+  }
+
   return (
-    <article className="post-card">
+    <article
+      className={postUrl ? 'post-card post-card-clickable' : 'post-card'}
+      onClick={handleCardClick}
+    >
       <div className="post-card-votes">
         <VoteButtons
           score={score ?? post.score ?? 0}

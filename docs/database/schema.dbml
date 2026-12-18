@@ -1,7 +1,6 @@
-// Paste into https://dbdiagram.io
+// Paste into https://dbdiagram.io, then click Auto-Arrange (2)
 
-
-Table users {
+Table users [headercolor: #ff4500] {
   _id ObjectId [pk]
   username varchar [not null, unique]
   email varchar [not null, unique]
@@ -9,6 +8,7 @@ Table users {
   displayName varchar [default: '']
   bio varchar [default: '']
   avatar varchar [default: '']
+  avatarPublicId varchar [default: '']
   banner varchar [default: '']
   karma number [default: 0]
   createdAt datetime
@@ -19,14 +19,15 @@ Table users {
   }
 }
 
-
-Table communities {
+Table communities [headercolor: #0079d3] {
   _id ObjectId [pk]
   name varchar [not null, unique]
-  title varchar
-  description varchar
-  icon varchar
-  banner varchar
+  title varchar [default: '']
+  description varchar [default: '']
+  icon varchar [default: '']
+  iconPublicId varchar [default: '', note: 'select: false']
+  banner varchar [default: '']
+  bannerPublicId varchar [default: '', note: 'select: false']
   type varchar [default: 'public', note: 'public, restricted, private']
   creator ObjectId [not null]
   membersCount int [default: 1]
@@ -37,26 +38,44 @@ Table communities {
   Note: 'Text index on name, title and description'
 }
 
-Table memberships {
+Table memberships [headercolor: #0079d3] {
   _id ObjectId [pk]
   user ObjectId [not null]
   community ObjectId [not null]
-  role varchar [default: 'member', note: 'member or moderator']
+  role varchar [not null, default: 'member', note: 'member or moderator']
   createdAt datetime
   updatedAt datetime
 
   indexes {
     (user, community) [unique]
+    (community, role)
   }
 }
 
-Table posts {
+Table joinrequests [headercolor: #0079d3] {
+  _id ObjectId [pk]
+  user ObjectId [not null]
+  community ObjectId [not null]
+  status varchar [not null, default: 'pending', note: 'pending, approved, rejected']
+  reviewedBy ObjectId [null, note: 'Moderator User ObjectId; null while pending']
+  reviewedAt datetime
+  createdAt datetime
+  updatedAt datetime
+
+  indexes {
+    (user, community) [unique, note: 'Partial unique index where status = pending']
+    (community, status)
+  }
+}
+
+Table posts [headercolor: #2e7d32] {
   _id ObjectId [pk]
   title varchar [not null]
-  body text
+  body text [default: '']
   type varchar [default: 'text', note: 'text, image, link']
-  url varchar
-  image varchar
+  url varchar [default: '']
+  image varchar [default: '']
+  imagePublicId varchar [default: '']
   author ObjectId [not null]
   community ObjectId [not null]
   score int [default: 0]
@@ -66,7 +85,7 @@ Table posts {
   isEdited boolean [default: false]
   isDeleted boolean [default: false]
   isRemoved boolean [default: false]
-  aiSummary text
+  aiSummary text [default: '']
   createdAt datetime
   updatedAt datetime
 
@@ -79,12 +98,12 @@ Table posts {
   Note: 'Text index on title and body'
 }
 
-Table comments {
+Table comments [headercolor: #2e7d32] {
   _id ObjectId [pk]
   body text [not null]
   author ObjectId [not null]
   post ObjectId [not null]
-  parent ObjectId [note: 'References another comment; null for top-level comments']
+  parent ObjectId [null, note: 'References another comment; null for top-level comments']
   depth int [default: 0]
   score int [default: 0]
   isEdited boolean [default: false]
@@ -98,7 +117,7 @@ Table comments {
   }
 }
 
-Table votes {
+Table votes [headercolor: #2e7d32] {
   _id ObjectId [pk]
   user ObjectId [not null]
   target ObjectId [not null, note: 'References a Post or Comment']
@@ -114,17 +133,20 @@ Table votes {
   Note: 'Polymorphic reference: targetType determines whether target refers to a Post or Comment'
 }
 
-Table conversations {
+Table conversations [headercolor: #7b1fa2] {
   _id ObjectId [pk]
   participants ObjectId[] [not null, note: 'Array of User ObjectIds']
+  participantsKey varchar [not null, unique, note: 'Sorted user IDs joined as idA_idB']
   lastMessageAt datetime
   createdAt datetime
   updatedAt datetime
 
-  Note: 'Index on participants'
+  indexes {
+    (participants, lastMessageAt)
+  }
 }
 
-Table messages {
+Table messages [headercolor: #7b1fa2] {
   _id ObjectId [pk]
   conversation ObjectId [not null]
   sender ObjectId [not null]
@@ -138,6 +160,44 @@ Table messages {
   }
 }
 
+Table products [headercolor: #ef6c00] {
+  _id ObjectId [pk]
+  title varchar [not null]
+  description text [not null]
+  price number [not null]
+  category varchar [not null, note: 'electronics, books, clothing, cars, other']
+  condition varchar [not null, note: 'new, like-new, used']
+  seller ObjectId [not null]
+  imageUrl varchar
+  imagePublicId varchar
+  status varchar [default: 'available', note: 'available or sold']
+  createdAt datetime
+  updatedAt datetime
+}
+
+// Visual module grouping
+
+TableGroup "Communities & Access" [color: #0079d3] {
+  communities
+  memberships
+  joinrequests
+}
+
+TableGroup "Content & Voting" [color: #2e7d32] {
+  posts
+  comments
+  votes
+}
+
+TableGroup "Direct Messaging" [color: #7b1fa2] {
+  conversations
+  messages
+}
+
+TableGroup "Marketplace" [color: #ef6c00] {
+  products
+}
+
 // Relationships between collections
 
 Ref: communities.creator > users._id
@@ -145,14 +205,20 @@ Ref: communities.creator > users._id
 Ref: memberships.user > users._id
 Ref: memberships.community > communities._id
 
+Ref: joinrequests.user > users._id
+Ref: joinrequests.community > communities._id
+Ref: joinrequests.reviewedBy >? users._id
+
 Ref: posts.author > users._id
 Ref: posts.community > communities._id
 
 Ref: comments.author > users._id
 Ref: comments.post > posts._id
-Ref: comments.parent > comments._id
+Ref: comments.parent >? comments._id
 
 Ref: votes.user > users._id
 
 Ref: messages.conversation > conversations._id
 Ref: messages.sender > users._id
+
+Ref: products.seller > users._id

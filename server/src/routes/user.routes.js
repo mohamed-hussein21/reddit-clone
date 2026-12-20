@@ -4,6 +4,7 @@ import {
     getProfile,
     updateProfile,
     uploadAvatar,
+    uploadBanner,
     getUserPosts,
     getUserComments,
     getMyCommunities
@@ -21,6 +22,13 @@ router.post(
     protect,
     upload.single('avatar'),
     uploadAvatar
+);
+
+router.post(
+    '/me/banner',
+    protect,
+    upload.single('banner'),
+    uploadBanner
 );
 
 router.get('/me/communities', protect, getMyCommunities);

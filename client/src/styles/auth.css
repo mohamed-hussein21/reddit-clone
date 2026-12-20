@@ -364,3 +364,11 @@ a.profile-comment-post:focus-visible {
     align-items: stretch;
   }
 }
+.edit-banner {
+  display: block;
+  width: 100%;
+  height: 130px;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-bottom: 15px;
+}

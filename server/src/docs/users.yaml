@@ -111,6 +111,53 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /users/me/banner:
+    post:
+      tags:
+        - Users
+      summary: Upload profile banner
+      description: Uploads a JPG or PNG banner to Cloudinary and replaces the previous banner.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - banner
+              properties:
+                banner:
+                  type: string
+                  format: binary
+                  description: JPG or PNG image, maximum 2 MiB.
+      responses:
+        '200':
+          description: Banner uploaded successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProfile'
+        '400':
+          description: Invalid image or image exceeds the size limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /users/{username}/posts:
     get:
       tags:

@@ -4,10 +4,9 @@ import { useAuth } from '../hooks/useAuth';
 import {
     updateProfile,
     uploadAvatar,
+    uploadBanner,
     imageUrl
 } from '../api/users.api';
-
-
 
 export default function EditProfile() {
     const { user, setUser } = useAuth();
@@ -19,6 +18,7 @@ export default function EditProfile() {
 
     const [bio, setBio] = useState(user.bio || '');
     const [file, setFile] = useState(null);
+    const [bannerFile, setBannerFile] = useState(null);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
@@ -34,6 +34,12 @@ export default function EditProfile() {
 
             if (file) {
                 const uploadedUser = await uploadAvatar(file);
+
+                setUser(old => ({ ...old, ...uploadedUser }));
+            }
+
+            if (bannerFile) {
+                const uploadedUser = await uploadBanner(bannerFile);
 
                 setUser(old => ({ ...old, ...uploadedUser }));
             }
@@ -68,6 +74,23 @@ export default function EditProfile() {
                     type="file"
                     accept="image/jpeg,image/png"
                     onChange={e => setFile(e.target.files[0])}
+                />
+
+                <label htmlFor="banner">Profile Banner</label>
+
+                {user.banner && (
+                    <img
+                        className="edit-banner"
+                        src={imageUrl(user.banner)}
+                        alt="Profile banner"
+                    />
+                )}
+
+                <input
+                    id="banner"
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    onChange={e => setBannerFile(e.target.files[0])}
                 />
 
                 <label htmlFor="displayName">Display Name</label>

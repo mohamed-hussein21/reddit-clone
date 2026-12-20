@@ -34,6 +34,19 @@ export async function uploadAvatar(file) {
   return response.data;
 }
 
+export async function uploadBanner(file) {
+  const formData = new FormData();
+  formData.append('banner', file);
+
+  const response = await api.post('/users/me/banner', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  }).catch(handleApiError);
+
+  return response.data;
+}
+
 export async function getUserPosts(username) {
   const response = await api.get(
     '/users/' + encodeURIComponent(username) + '/posts'

@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FiFileText, FiImage, FiLink2, FiUpload, FiX } from 'react-icons/fi';
+import { FiFileText, FiImage, FiLayers, FiLink2, FiUpload, FiX } from 'react-icons/fi';
 
 const MAX_TITLE_LENGTH = 300;
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024; // 2 MB (matches backend upload.js)
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png'];
+const URL_IN_TEXT_REGEX = /https?:\/\/[^\s<>"')]+/i;
 
 const TABS = [
   { value: 'text', label: 'Post', icon: FiFileText },
   { value: 'image', label: 'Image', icon: FiImage },
   { value: 'link', label: 'Link', icon: FiLink2 },
+  { value: 'image_link', label: 'Image & Link', icon: FiLayers },
 ];
 
 function isValidHttpUrl(value) {
@@ -20,7 +22,7 @@ function isValidHttpUrl(value) {
   }
 }
 
-// Reusable create / edit post form with Text, Image, and Link tabs
+// Reusable create / edit post form with Text, Image, Link, and Image & Link tabs
 export default function PostForm({
   initialValues = {},
   onSubmit,
@@ -28,25 +30,70 @@ export default function PostForm({
   onCancel,
   disabled = false,
 }) {
+  const isEditMode = Boolean(initialValues?._id);
+
   const [type, setType] = useState(initialValues.type || 'text');
   const [title, setTitle] = useState(initialValues.title || '');
   const [body, setBody] = useState(initialValues.body || '');
   const [url, setUrl] = useState(initialValues.url || '');
   const [imageFile, setImageFile] = useState(null);
+  const [removeExistingImage, setRemoveExistingImage] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   const fileInputRef = useRef(null);
 
+  const tabSupportsImage = type === 'image' || type === 'image_link';
+  const tabSupportsUrl = type === 'link' || type === 'image_link';
+
+  const hasExistingImage = Boolean(initialValues.image) && !removeExistingImage;
+  const hasAnyImage = Boolean(imageFile) || hasExistingImage;
+  const willRemoveImage =
+    Boolean(initialValues.image) && (removeExistingImage || !tabSupportsImage) && !imageFile;
+
   const previewUrl = useMemo(() => {
     if (imageFile) return URL.createObjectURL(imageFile);
-    return initialValues.image || '';
-  }, [imageFile, initialValues.image]);
+    if (hasExistingImage) return initialValues.image;
+    return '';
+  }, [imageFile, hasExistingImage, initialValues.image]);
 
   useEffect(() => {
     if (!imageFile || !previewUrl) return;
     return () => URL.revokeObjectURL(previewUrl);
   }, [imageFile, previewUrl]);
+
+  const initialType = initialValues.type || 'text';
+  const initialTitle = (initialValues.title || '').trim();
+  const initialBody = (initialValues.body || '').trim();
+  const initialUrl = (initialValues.url || '').trim();
+
+  const effectiveTitle = title.trim();
+  const effectiveBody = body.trim();
+  const effectiveUrl = tabSupportsUrl ? url.trim() : '';
+
+  const effectiveType = (() => {
+    const finalHasImage = tabSupportsImage && hasAnyImage;
+    const bodyHasUrl = URL_IN_TEXT_REGEX.test(effectiveBody);
+    const finalHasUrl = Boolean(effectiveUrl) || bodyHasUrl;
+
+    if (finalHasImage && finalHasUrl) return 'image_link';
+    if (finalHasImage) return 'image';
+    if (finalHasUrl) return 'link';
+    return 'text';
+  })();
+
+  const isChanged = isEditMode
+    ? effectiveTitle !== initialTitle ||
+      effectiveBody !== initialBody ||
+      effectiveUrl !== initialUrl ||
+      Boolean(imageFile) ||
+      willRemoveImage ||
+      effectiveType !== initialType
+    : true;
+
+  // Require tab fields when creating a new post; in edit mode allow removing the image or link
+  const missingRequiredImage = !isEditMode && tabSupportsImage && !hasAnyImage;
+  const missingRequiredUrl = !isEditMode && tabSupportsUrl && !effectiveUrl;
 
   function handleFileChange(e) {
     const file = e.target.files?.[0];
@@ -72,10 +119,14 @@ export default function PostForm({
     }
 
     setImageFile(file);
+    setRemoveExistingImage(false);
   }
 
   function handleClearImage() {
     setImageFile(null);
+    if (initialValues.image) {
+      setRemoveExistingImage(true);
+    }
     if (fileInputRef.current) fileInputRef.current.value = '';
   }
 
@@ -83,25 +134,25 @@ export default function PostForm({
     e.preventDefault();
     setError('');
 
-    const trimmedTitle = title.trim();
-    if (!trimmedTitle) {
+    if (isEditMode && !isChanged) return;
+
+    if (!effectiveTitle) {
       setError('Title is required.');
       return;
     }
 
-    const trimmedUrl = url.trim();
-    if (type === 'link') {
-      if (!trimmedUrl) {
-        setError('Please enter a URL for a link post.');
+    if (tabSupportsUrl) {
+      if (!isEditMode && !effectiveUrl) {
+        setError('Please enter a URL.');
         return;
       }
-      if (!isValidHttpUrl(trimmedUrl)) {
+      if (effectiveUrl && !isValidHttpUrl(effectiveUrl)) {
         setError('Please enter a valid URL starting with http:// or https://');
         return;
       }
     }
 
-    if (type === 'image' && !imageFile && !initialValues.image) {
+    if (missingRequiredImage) {
       setError('Please choose a JPG or PNG image to upload.');
       return;
     }
@@ -109,11 +160,12 @@ export default function PostForm({
     setSubmitting(true);
     try {
       await onSubmit({
-        title: trimmedTitle,
-        type,
-        body: body.trim(),
-        url: type === 'link' ? trimmedUrl : '',
-        imageFile: type === 'image' ? imageFile : null,
+        title: effectiveTitle,
+        type: effectiveType,
+        body: effectiveBody,
+        url: effectiveUrl,
+        imageFile: tabSupportsImage ? imageFile : null,
+        removeImage: willRemoveImage,
       });
     } catch (err) {
       setError(err.message || 'Could not submit post.');
@@ -125,9 +177,10 @@ export default function PostForm({
   const isSubmitDisabled =
     disabled ||
     submitting ||
-    !title.trim() ||
-    (type === 'link' && !url.trim()) ||
-    (type === 'image' && !imageFile && !initialValues.image);
+    !isChanged ||
+    !effectiveTitle ||
+    missingRequiredUrl ||
+    missingRequiredImage;
 
   return (
     <form className="post-form" onSubmit={handleSubmit}>
@@ -168,19 +221,19 @@ export default function PostForm({
           </div>
         </div>
 
-        {type === 'text' && (
+        {tabSupportsUrl && (
           <div className="post-form-field">
-            <textarea
-              className="post-form-textarea"
-              placeholder="Text (optional)"
-              rows={6}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
+            <input
+              type="url"
+              className="post-form-input"
+              placeholder="https://example.com"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
             />
           </div>
         )}
 
-        {type === 'image' && (
+        {tabSupportsImage && (
           <div className="post-form-field">
             <label className="post-form-upload">
               <FiUpload aria-hidden="true" />
@@ -197,49 +250,29 @@ export default function PostForm({
             {previewUrl && (
               <div className="post-form-preview">
                 <img src={previewUrl} alt="Selected upload preview" />
-                {imageFile && (
-                  <button
-                    type="button"
-                    className="post-form-preview-remove"
-                    onClick={handleClearImage}
-                    aria-label="Remove selected image"
-                  >
-                    <FiX aria-hidden="true" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="post-form-preview-remove"
+                  onClick={handleClearImage}
+                  aria-label="Remove image from post"
+                  title="Remove image"
+                >
+                  <FiX aria-hidden="true" />
+                </button>
               </div>
             )}
-
-            <textarea
-              className="post-form-textarea"
-              placeholder="Caption / body (optional)"
-              rows={3}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-            />
           </div>
         )}
 
-        {type === 'link' && (
-          <div className="post-form-field">
-            <input
-              type="url"
-              className="post-form-input"
-              placeholder="https://example.com"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              required
-            />
-
-            <textarea
-              className="post-form-textarea"
-              placeholder="Notes (optional)"
-              rows={3}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-            />
-          </div>
-        )}
+        <div className="post-form-field">
+          <textarea
+            className="post-form-textarea"
+            placeholder={type === 'text' ? 'Text / Notes (optional)' : 'Notes (optional)'}
+            rows={type === 'text' ? 6 : 3}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+          />
+        </div>
 
         {error && (
           <p className="post-form-error" role="alert">
@@ -249,12 +282,17 @@ export default function PostForm({
 
         <div className="post-form-actions">
           {onCancel && (
-            <button type="button" className="btn-secondary" onClick={onCancel} disabled={submitting}>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={onCancel}
+              disabled={submitting}
+            >
               Cancel
             </button>
           )}
           <button type="submit" className="btn-primary" disabled={isSubmitDisabled}>
-            {submitting ? 'Posting...' : submitLabel}
+            {submitting ? (isEditMode ? 'Saving...' : 'Posting...') : submitLabel}
           </button>
         </div>
       </div>

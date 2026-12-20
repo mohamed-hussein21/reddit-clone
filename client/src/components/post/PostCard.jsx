@@ -28,7 +28,8 @@ export default function PostCard({ post }) {
   const authorUsername = post.author?.username;
   const postUrl =
     communityName && post._id ? `/r/${communityName}/comments/${post._id}` : null;
-  const safeExternalUrl = post.type === 'link' ? getSafeExternalUrl(post.url) : null;
+  const safeExternalUrl =
+    post.type === 'link' || post.type === 'image_link' ? getSafeExternalUrl(post.url) : null;
 
   function handleCardClick(e) {
     if (!postUrl) return;

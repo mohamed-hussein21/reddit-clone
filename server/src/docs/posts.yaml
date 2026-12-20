@@ -4,11 +4,13 @@ paths:
     post:
       tags:
         - Posts
-      summary: Create a new post (text, image, or link)
+      summary: Create a new post (text, image, link, or image_link)
       description: >
         Creates a post in a community. Accepts multipart/form-data so an optional
-        JPG/PNG image (up to 2 MB) can be uploaded to Cloudinary. Private and
-        restricted communities require community membership.
+        JPG/PNG image (up to 2 MB) can be uploaded to Cloudinary. If the notes/body
+        contain a URL, text posts are automatically stored as link posts (or
+        image_link if an image is also uploaded). Private and restricted communities
+        require community membership.
       security:
         - bearerAuth: []
       requestBody:
@@ -29,7 +31,7 @@ paths:
                   example: Hello everyone!
                 type:
                   type: string
-                  enum: [text, image, link]
+                  enum: [text, image, link, image_link]
                   default: text
                 url:
                   type: string
@@ -104,9 +106,9 @@ paths:
         - Posts
       summary: Edit your own post
       description: >
-        Author only. Updates title, body, type, url, or replaces the uploaded
-        image on Cloudinary. Sets isEdited = true and clears cached aiSummary if
-        title or body changed.
+        Author only. Updates title, body, type, url, replaces the uploaded image,
+        or removes the current image when removeImage = true. Sets isEdited = true
+        and clears cached aiSummary if title or body changed.
       security:
         - bearerAuth: []
       parameters:
@@ -126,10 +128,13 @@ paths:
                   type: string
                 type:
                   type: string
-                  enum: [text, image, link]
+                  enum: [text, image, link, image_link]
                 url:
                   type: string
                   format: uri
+                removeImage:
+                  type: boolean
+                  description: Set true to remove the existing post image
                 image:
                   type: string
                   format: binary
@@ -204,7 +209,7 @@ components:
         body: { type: string, example: Hello everyone! }
         type:
           type: string
-          enum: [text, image, link]
+          enum: [text, image, link, image_link]
         url: { type: string }
         image: { type: string, description: Cloudinary image URL }
         imagePublicId: { type: string }

@@ -99,6 +99,12 @@ export const updatePost = async (post, data, imageFile) => {
         post.imagePublicId = uploadedImage.publicId;
 
         hasChanges = true;
+    } else if (data.removeImage && post.image) {
+        oldImagePublicId = post.imagePublicId;
+        post.image = '';
+        post.imagePublicId = '';
+
+        hasChanges = true;
     }
 
     if (contentChanged) {

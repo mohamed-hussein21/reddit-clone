@@ -1,7 +1,7 @@
 import api from './axios';
 import { handleApiError } from './auth.api';
 
-function buildPostFormData({ title, body, type, url, community, imageFile }) {
+function buildPostFormData({ title, body, type, url, community, imageFile, removeImage }) {
   const formData = new FormData();
 
   if (title !== undefined) formData.append('title', title);
@@ -9,6 +9,7 @@ function buildPostFormData({ title, body, type, url, community, imageFile }) {
   if (type !== undefined) formData.append('type', type);
   if (url !== undefined) formData.append('url', url);
   if (community !== undefined) formData.append('community', community);
+  if (removeImage) formData.append('removeImage', 'true');
   if (imageFile) formData.append('image', imageFile);
 
   return formData;
@@ -20,7 +21,7 @@ export async function getPostById(postId) {
   return response.data.post;
 }
 
-// Creates a post (supports text, link, and image upload) -> returns post
+// Creates a post (supports text, link, image, and image_link) -> returns post
 export async function createPost(data) {
   const formData = buildPostFormData(data);
   const response = await api.post('/posts', formData).catch(handleApiError);

@@ -1,12 +1,13 @@
-
 import { z } from 'zod';
+
+const postTypeEnum = z.enum(['text', 'image', 'link', 'image_link']);
 
 export const createPostSchema = z.object({
     title: z.string().trim().min(1).max(300),
 
     body: z.string().optional().default(''),
 
-    type: z.enum(['text', 'image', 'link']).default('text'),
+    type: postTypeEnum.default('text'),
 
     community: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid community ID'),
 
@@ -18,7 +19,12 @@ export const updatePostSchema = z.object({
 
     body: z.string().optional(),
 
-    type: z.enum(['text', 'image', 'link']).optional(),
+    type: postTypeEnum.optional(),
 
-    url: z.string().url().optional().or(z.literal(''))
+    url: z.string().url().optional().or(z.literal('')),
+
+    removeImage: z
+        .union([z.boolean(), z.enum(['true', 'false'])])
+        .optional()
+        .transform((val) => val === true || val === 'true')
 });

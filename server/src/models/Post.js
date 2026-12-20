@@ -1,5 +1,13 @@
-
 import mongoose from 'mongoose';
+
+const URL_IN_TEXT_REGEX = /https?:\/\/[^\s<>"')]+/i;
+
+function extractUrlFromText(text) {
+    if (!text || typeof text !== 'string') return '';
+    const match = text.match(URL_IN_TEXT_REGEX);
+    if (!match) return '';
+    return match[0].replace(/[.,;:!?]+$/, '');
+}
 
 const postSchema = new mongoose.Schema(
     {
@@ -17,7 +25,7 @@ const postSchema = new mongoose.Schema(
 
         type: {
             type: String,
-            enum: ['text', 'image', 'link'],
+            enum: ['text', 'image', 'link', 'image_link'],
             default: 'text'
         },
 
@@ -92,6 +100,28 @@ const postSchema = new mongoose.Schema(
         timestamps: true
     }
 );
+
+// Automatically resolve post type based on image, url, and links inside body/notes
+postSchema.pre('save', function () {
+    const extractedUrl = extractUrlFromText(this.body);
+
+    if (!this.url && extractedUrl) {
+        this.url = extractedUrl;
+    }
+
+    const hasImage = Boolean(this.image && this.image.trim());
+    const hasLink = Boolean((this.url && this.url.trim()) || extractedUrl);
+
+    if (hasImage && hasLink) {
+        this.type = 'image_link';
+    } else if (hasImage) {
+        this.type = 'image';
+    } else if (hasLink) {
+        this.type = 'link';
+    } else {
+        this.type = 'text';
+    }
+});
 
 // Indexes for faster queries
 postSchema.index({ community: 1, createdAt: -1 });

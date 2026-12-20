@@ -114,7 +114,8 @@ export default function PostDetails() {
   const communityName = post.community?.name || name;
   const authorUsername = post.author?.username;
   const postUrl = communityName ? `/r/${communityName}/comments/${post._id}` : null;
-  const safeExternalUrl = post.type === 'link' ? getSafeExternalUrl(post.url) : null;
+  const safeExternalUrl =
+    post.type === 'link' || post.type === 'image_link' ? getSafeExternalUrl(post.url) : null;
 
   const moderators = modsState.communityId === communityId ? modsState.list : [];
   const isOwner = Boolean(user && post.author?._id === user._id);

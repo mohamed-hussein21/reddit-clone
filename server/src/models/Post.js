@@ -101,16 +101,15 @@ const postSchema = new mongoose.Schema(
     }
 );
 
-// Automatically resolve post type based on image, url, and links inside body/notes
+// Automatically resolve post type based on image, url, and links inside new/modified body
 postSchema.pre('save', function () {
-    const extractedUrl = extractUrlFromText(this.body);
-
-    if (!this.url && extractedUrl) {
-        this.url = extractedUrl;
+    if (!this.url && (this.isNew || this.isModified('body'))) {
+        const extractedUrl = extractUrlFromText(this.body);
+        if (extractedUrl) this.url = extractedUrl;
     }
 
     const hasImage = Boolean(this.image && this.image.trim());
-    const hasLink = Boolean((this.url && this.url.trim()) || extractedUrl);
+    const hasLink = Boolean(this.url && this.url.trim());
 
     if (hasImage && hasLink) {
         this.type = 'image_link';

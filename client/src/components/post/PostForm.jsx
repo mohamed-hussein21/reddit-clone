@@ -73,7 +73,8 @@ export default function PostForm({
 
   const effectiveType = (() => {
     const finalHasImage = tabSupportsImage && hasAnyImage;
-    const bodyHasUrl = URL_IN_TEXT_REGEX.test(effectiveBody);
+    const shouldInspectBody = !isEditMode || effectiveBody !== initialBody;
+    const bodyHasUrl = shouldInspectBody && URL_IN_TEXT_REGEX.test(effectiveBody);
     const finalHasUrl = Boolean(effectiveUrl) || bodyHasUrl;
 
     if (finalHasImage && finalHasUrl) return 'image_link';

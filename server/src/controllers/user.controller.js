@@ -97,6 +97,58 @@ export async function uploadAvatar(req, res) {
   res.json(user);
 }
 
+export async function uploadBanner(req, res) {
+  if (!req.file) {
+    return res.status(400).json({
+      message: 'Select an image first'
+    });
+  }
+
+  const buffer = req.file.buffer;
+
+  const isPng =
+    buffer.subarray(0, 8).toString('hex') === '89504e470d0a1a0a';
+
+  const isJpeg =
+    buffer.subarray(0, 3).toString('hex') === 'ffd8ff';
+
+  if (!isPng && !isJpeg) {
+    return res.status(400).json({
+      message: 'Invalid image file'
+    });
+  }
+
+  const oldPublicId = req.user.bannerPublicId;
+
+  const image = await uploadImage(buffer, 'profiles');
+
+  let user;
+
+  try {
+    user = await userService.updateProfile(req.user._id, {
+      banner: image.url,
+      bannerPublicId: image.publicId
+    });
+
+    if (!user) {
+      const error = new Error('User not found');
+      error.status = 404;
+      throw error;
+    }
+  } catch (error) {
+    await deleteImage(image.publicId).catch(() => {});
+    throw error;
+  }
+
+  if (oldPublicId) {
+    await deleteImage(oldPublicId).catch(() => {
+      console.warn('Could not delete previous banner');
+    });
+  }
+
+  res.json(user);
+}
+
 export async function getUserPosts(req, res) {
   const user = await userService.getProfile(req.params.username);
 

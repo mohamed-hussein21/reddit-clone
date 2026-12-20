@@ -47,6 +47,11 @@ const userSchema = new mongoose.Schema({
     default: ''
   },
 
+  bannerPublicId: {
+    type: String,
+    default: ''
+  },
+
   karma: {
     type: Number,
     default: 0

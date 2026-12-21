@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import User from '../models/User.js';
 import Vote from '../models/Vote.js';
 import Post from '../models/Post.js';
 import Comment from '../models/Comment.js';
@@ -113,6 +114,17 @@ export async function vote(userId, targetId, targetType, value) {
 
     if (!updatedTarget) { // law ml2ash el target error
       throw new ApiError(404, 'Target not found');
+    }
+
+    // Nzwed karma saheb el post aw el comment b nafs far2 el score.
+    const authorUpdate = await User.updateOne(
+      { _id: target.author },
+      { $inc: { karma: changes.score } },
+      { session }
+    );
+
+    if (authorUpdate.matchedCount === 0) {
+      throw new ApiError(404, 'Author not found');
     }
 
     return { // nrag3 el score w el uservote 

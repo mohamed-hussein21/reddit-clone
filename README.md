@@ -3,39 +3,59 @@
 Minimal Reddit clone built with the **MERN** stack (MongoDB, Express, React + Vite, Node.js).
 
 ## Features
-- [ ] Account creation & login (JWT)
-- [ ] View / edit profile
-- [ ] Create community · Join / leave community
-- [ ] Create post in a community · View community posts · Home feed
-- [ ] Upvote / downvote (one vote per user, concurrency-safe)
-- [ ] Comments + nested replies
-- [ ] Search communities & users
-- [ ] Sort (New / Top / Hot) + pagination (infinite scroll)
-- [ ] Edit / delete own posts & comments
-- [ ] Moderation: community creator removes posts/comments
-- [ ] **AI:** summarize a post
-- [ ] **Bonus:** real-time chat (Socket.IO)
+
+- [x] Account creation & login (JWT)
+- [x] View / edit profile (avatar and banner upload)
+- [x] Create community · Join / leave community · Public, restricted and private communities with join requests
+- [x] Create post in a community (text, image, link) · View community posts · Home and Popular feeds
+- [x] Upvote / downvote posts and comments (one vote per user, inside a MongoDB transaction)
+- [x] Comments + nested replies
+- [x] Search communities & users
+- [x] Sort (New / Top) + pagination (infinite scroll)
+- [x] Edit / delete own posts & comments
+- [x] Moderation: moderators remove posts/comments · the owner manages moderators and can transfer ownership
+- [x] **AI:** summarize a post (Gemini)
+- [x] **Bonus:** real-time chat (Socket.IO) with unread counts and read receipts
+- [x] **Bonus:** Marketplace with AI search
 - [ ] **Bonus:** deployment
 
+## Tech stack
+
+| Part     | Technologies                                                          |
+| -------- | --------------------------------------------------------------------- |
+| Frontend | React 19, Vite, React Router, TanStack Query, Axios, Socket.IO client |
+| Backend  | Node.js, Express 5, Mongoose, Zod, JWT, Socket.IO, Cloudinary, Gemini |
+| Database | MongoDB (Atlas, replica set for transactions)                         |
+| Docs     | Swagger (OpenAPI)                                                     |
+
 ## Project structure
+
 ```
 client/   React (Vite) frontend
 server/   Express REST API + Socket.IO
-docs/     DB schema diagram, API docs (Swagger/Postman), user stories, contributions
+docs/     DB schema diagram, API docs, user stories, contributions
 ```
 
 ## Getting started
+
 ```bash
-git clone <repo-url> && cd reddit-clone
+git clone https://github.com/mohamed-hussein21/reddit-clone.git && cd reddit-clone
 npm run install:all
 cp server/.env.example server/.env   # fill in the values
 cp client/.env.example client/.env
 npm run dev                          # server :5000  · client :5173
 ```
+
+- `MONGO_URI` must point to a replica set (MongoDB Atlas works), because voting, joining and ownership transfer use transactions.
+- Optional sample data: `npm run seed --prefix server`
+- Tests: `npm test --prefix server`
+
 API docs (Swagger UI): http://localhost:5000/api-docs
 
 ## Team & contributions
+
 See [docs/CONTRIBUTIONS.md](docs/CONTRIBUTIONS.md).
 
 ## Git workflow
+
 See [CONTRIBUTING.md](CONTRIBUTING.md).

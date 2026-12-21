@@ -59,7 +59,6 @@ export default function ProductDetails({ product, isSeller, onUpdate, onDelete, 
         message={'Remove “' + product.title + '” from Marketplace?'}
         confirmLabel="Delete"
         onConfirm={async () => {
-          // editted: show the error outside the dialog if deletion fails.
           if (saving) return;
           const deleted = await onDelete();
           if (!deleted) setConfirmDelete(false);

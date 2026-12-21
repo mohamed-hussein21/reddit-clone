@@ -68,7 +68,6 @@ async function findMember(communityId, userId, session = null) {
   return membership;
 }
 
-// A moderator promotes a member to moderator
 export async function addModerator(community, userId) {
   const membership = await findMember(community._id, userId);
 

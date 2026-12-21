@@ -21,7 +21,6 @@ export async function removeComment(communityId, commentId) {
   return response.data;
 }
 
-// Add a member as moderator (any moderator can do this)
 export async function addModerator(communityId, userId) {
   const response = await api
     .post(`/communities/${communityId}/moderators`, { userId })

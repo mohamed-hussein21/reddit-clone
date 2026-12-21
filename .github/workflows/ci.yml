@@ -1,7 +1,6 @@
 name: CI
 on:
-  push: { branches: [main, dev] }
-  pull_request: { branches: [main, dev] }
+  push: { branches: ['**'] }
 jobs:
   client:
     runs-on: ubuntu-latest

@@ -8,9 +8,6 @@ node_modules/
 dist/
 build/
 coverage/
-# uploads saved locally
-server/uploads/*
-!server/uploads/.gitkeep
 # logs / OS / editors
 *.log
 npm-debug.log*

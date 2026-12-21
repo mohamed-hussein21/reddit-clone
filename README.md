@@ -19,6 +19,32 @@ Minimal Reddit clone built with the **MERN** stack (MongoDB, Express, React + Vi
 - [x] **Bonus:** Marketplace with AI search
 - [ ] **Bonus:** deployment
 
+## Screenshots
+
+| Sign up                                  | Log in                                |
+| ---------------------------------------- | ------------------------------------- |
+| ![Sign up](docs/screenshots/sign-up.png) | ![Log in](docs/screenshots/login.png) |
+
+| Home feed                               | Community                                    |
+| --------------------------------------- | -------------------------------------------- |
+| ![Home feed](docs/screenshots/home.png) | ![Community](docs/screenshots/community.png) |
+
+| Create post                                      | Post with nested comments          |
+| ------------------------------------------------ | ---------------------------------- |
+| ![Create post](docs/screenshots/create-post.png) | ![Post](docs/screenshots/post.png) |
+
+| AI summary                                     | Search                                 |
+| ---------------------------------------------- | -------------------------------------- |
+| ![AI summary](docs/screenshots/ai-summary.png) | ![Search](docs/screenshots/search.png) |
+
+| Profile                                  | Real-time chat                     |
+| ---------------------------------------- | ---------------------------------- |
+| ![Profile](docs/screenshots/profile.png) | ![Chat](docs/screenshots/chat.png) |
+
+| Marketplace                                      | Not found (404)                              |
+| ------------------------------------------------ | -------------------------------------------- |
+| ![Marketplace](docs/screenshots/marketplace.png) | ![Not found](docs/screenshots/not-found.png) |
+
 ## Tech stack
 
 | Part     | Technologies                                                          |

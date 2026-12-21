@@ -12,13 +12,12 @@ import { errorHandler } from './middlewares/errorHandler.js';
 
 const app = express();
 
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } })); // lets the client load /uploads images
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(cors({ origin: env.clientUrl, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 if (env.nodeEnv === 'development') app.use(morgan('dev'));
 
-app.use('/uploads', express.static('uploads'));
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api', routes);

@@ -7,7 +7,7 @@ Minimal Reddit clone built with the **MERN** stack (MongoDB, Express, React + Vi
 - [x] Account creation & login (JWT)
 - [x] View / edit profile (avatar and banner upload)
 - [x] Create community · Join / leave community · Public, restricted and private communities with join requests
-- [x] Create post in a community (text, image, link) · View community posts · Home and Popular feeds
+- [x] Create post in a community (text, image, link, or image with a link) · View community posts · Home and Popular feeds
 - [x] Upvote / downvote posts and comments (one vote per user, inside a MongoDB transaction)
 - [x] Comments + nested replies
 - [x] Search communities & users
@@ -50,7 +50,11 @@ npm run dev                          # server :5000  · client :5173
 - Optional sample data: `npm run seed --prefix server`
 - Tests: `npm test --prefix server`
 
-API docs (Swagger UI): http://localhost:5000/api-docs
+## Documentation
+
+- API: Swagger UI at http://localhost:5000/api-docs · full endpoint list in [docs/api/README.md](docs/api/README.md)
+- Database: [schema diagram and design notes](docs/database/README.md)
+- [User stories](docs/user-stories.md)
 
 ## Team & contributions
 

@@ -2,6 +2,8 @@
 
 Minimal Reddit clone built with the **MERN** stack (MongoDB, Express, React + Vite, Node.js).
 
+**Live demo:** https://reddit-clone-production-85efcc21.up.railway.app
+
 ## Features
 
 - [x] Account creation & login (JWT)
@@ -17,7 +19,7 @@ Minimal Reddit clone built with the **MERN** stack (MongoDB, Express, React + Vi
 - [x] **AI:** summarize a post (Gemini)
 - [x] **Bonus:** real-time chat (Socket.IO) with unread counts and read receipts
 - [x] **Bonus:** Marketplace with AI search
-- [ ] **Bonus:** deployment
+- [x] **Bonus:** deployment (Docker image on Railway)
 
 ## Screenshots
 
@@ -76,9 +78,19 @@ npm run dev                          # server :5000  · client :5173
 - Optional sample data: `npm run seed --prefix server`
 - Tests: `npm test --prefix server`
 
+## Docker & deployment
+
+One Docker image runs everything: it builds the React app, and the Express server serves it next to the API and Socket.IO (same domain, so no CORS setup).
+
+```bash
+docker compose up --build            # http://localhost:5000 (uses server/.env)
+```
+
+The live version runs on [Railway](https://reddit-clone-production-85efcc21.up.railway.app) from the `Dockerfile` and redeploys on every push to `main`. Railway needs the variables from `server/.env.example` with `NODE_ENV=production`, plus `CLIENT_URL` (the site URL) and `VITE_API_URL` (the site URL + `/api`, used at build time).
+
 ## Documentation
 
-- API: Swagger UI at http://localhost:5000/api-docs · full endpoint list in [docs/api/README.md](docs/api/README.md)
+- API: Swagger UI at http://localhost:5000/api-docs (live: https://reddit-clone-production-85efcc21.up.railway.app/api-docs) · full endpoint list in [docs/api/README.md](docs/api/README.md)
 - Database: [schema diagram and design notes](docs/database/README.md)
 - [User stories](docs/user-stories.md)
 

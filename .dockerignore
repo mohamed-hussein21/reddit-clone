@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+**/npm-debug.log
+.git
+.github
+.vscode
+docs
+server/tests
+Dockerfile
+.dockerignore
+docker-compose.yml

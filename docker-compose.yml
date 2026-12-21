@@ -1,6 +1,23 @@
-# Optional: local MongoDB as a replica set (needed for transactions). Or just use MongoDB Atlas.
+# Run the whole app in Docker (uses MongoDB Atlas from server/.env):
+#   docker compose up --build      ->  http://localhost:5000
 services:
+  app:
+    build:
+      context: .
+      args:
+        VITE_API_URL: http://localhost:5000/api
+    env_file:
+      - server/.env
+    environment:
+      NODE_ENV: production
+      CLIENT_URL: http://localhost:5000
+    ports:
+      - 5000:5000
+
+  # Optional local MongoDB as a replica set (needed for transactions), instead of Atlas:
+  #   docker compose --profile local-db up mongo
   mongo:
+    profiles: [local-db]
     image: mongo:7
     command: ["--replSet", "rs0", "--bind_ip_all"]
     ports: ["27017:27017"]
@@ -9,5 +26,6 @@ services:
       test: echo "try { rs.status() } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}) }" | mongosh --quiet
       interval: 10s
       retries: 5
+
 volumes:
   mongo-data:

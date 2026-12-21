@@ -1,7 +1,21 @@
 import { useEffect, useState } from 'react';
 import { useDebounce } from '../../hooks/useDebounce';
 import { search } from '../../api/search.api';
+import { imageUrl } from '../../api/users.api';
 import UnreadBadge from '../common/UnreadBadge';
+
+// Small round avatar: the user's picture, or the first letter of the username
+function ListAvatar({ user }) {
+  if (user?.avatar) {
+    return <img className="chat-avatar" src={imageUrl(user.avatar)} alt="" />;
+  }
+
+  return (
+    <span className="chat-avatar chat-avatar-letter" aria-hidden="true">
+      {(user?.username?.[0] ?? '?').toUpperCase()}
+    </span>
+  );
+}
 
 // Left column: one search box that
 // 1) filters my conversations by username while typing, and
@@ -22,9 +36,7 @@ export default function ConversationList({
 
   // 1) My conversations that match (all of them when the box is empty)
   const filtered = keyword
-    ? conversations.filter((c) =>
-        (c.otherUser?.username ?? '').toLowerCase().includes(keyword)
-      )
+    ? conversations.filter((c) => (c.otherUser?.username ?? '').toLowerCase().includes(keyword))
     : conversations;
 
   // 2) Search users after the user stops typing
@@ -84,6 +96,7 @@ export default function ConversationList({
               className={`chat-list-item ${c._id === activeId ? 'chat-list-item-active' : ''}`}
               onClick={() => onSelect(c._id)}
             >
+              <ListAvatar user={c.otherUser} />
               <span className="chat-list-text">
                 <strong>u/{c.otherUser?.username ?? '[deleted]'}</strong>
                 <span>{c.lastMessage?.text ?? 'No messages yet'}</span>
@@ -113,6 +126,7 @@ export default function ConversationList({
                   onClick={() => handleStart(u.username)}
                   disabled={starting}
                 >
+                  <ListAvatar user={u} />
                   <span className="chat-list-text">
                     <strong>u/{u.username}</strong>
                     <span>{u.displayName || 'Start a new chat'}</span>

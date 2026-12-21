@@ -4,6 +4,7 @@ import { getMessages, sendMessage, markAsRead } from '../../api/chat.api';
 import { useSocket } from '../../hooks/useSocket';
 import { useUnread } from '../../hooks/useUnread';
 import MessageBubble from './MessageBubble';
+import UserCard from '../user/UserCard';
 
 // Add messages to the list without duplicates (a message can arrive twice:
 // from our own POST response and from the socket)
@@ -28,6 +29,7 @@ export default function ChatWindow({ conversation, userId, onRead }) {
 
   const bottomRef = useRef(null);
   const scrollToBottom = useRef(true);
+  const inputRef = useRef(null);
 
   const conversationId = conversation._id;
   const otherUserId = conversation.otherUser?._id;
@@ -134,19 +136,23 @@ export default function ChatWindow({ conversation, userId, onRead }) {
     e.preventDefault();
 
     const value = text.trim();
-    if (!value) return;
+    if (!value || sending) return;
 
+    // Clear the box right away, so the next message can be typed while this one is sending
+    setText('');
     setSending(true);
 
     try {
       const message = await sendMessage(conversationId, value);
       scrollToBottom.current = true;
       setMessages((current) => mergeMessages(current, [message]));
-      setText('');
     } catch (err) {
       toast.error(err.message || 'Failed to send message');
+      // Give the failed message back, unless something new was typed meanwhile
+      setText((current) => current || value);
     } finally {
       setSending(false);
+      inputRef.current?.focus();
     }
   }
 
@@ -159,7 +165,7 @@ export default function ChatWindow({ conversation, userId, onRead }) {
   return (
     <section className="chat-window">
       <header className="chat-window-header">
-        u/{conversation.otherUser?.username ?? '[deleted]'}
+        {conversation.otherUser ? <UserCard user={conversation.otherUser} /> : 'u/[deleted]'}
       </header>
 
       <div className="chat-messages">
@@ -192,12 +198,12 @@ export default function ChatWindow({ conversation, userId, onRead }) {
 
       <form className="chat-send-form" onSubmit={handleSend}>
         <input
+          ref={inputRef}
           type="text"
           placeholder="Message"
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={2000}
-          disabled={sending}
         />
         <button type="submit" disabled={sending || !text.trim()}>
           Send

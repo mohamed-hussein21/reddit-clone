@@ -6,7 +6,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { getIO } from '../sockets/index.js';
 
 const MESSAGES_PAGE_SIZE = 30;
-const publicUserFields = 'username displayName avatar';
+const publicUserFields = 'username displayName avatar karma';
 
 // Same key for (A, B) and (B, A)
 function makeKey(idA, idB) {
